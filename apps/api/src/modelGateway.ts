@@ -196,6 +196,7 @@ async function callOpenAICompatible(input: ModelCallInput): Promise<RawProviderO
             content: JSON.stringify({
               inputText: input.inputText,
               deviceState: input.deviceState,
+              ...(input.deviceVoice ? voiceFollowupContext(input) : {}),
               ...(input.knowledgeContext ? { knowledgeContext: input.knowledgeContext } : {}),
             })
           }
@@ -281,9 +282,23 @@ function voicePersonalizationInstruction(input: ModelCallInput): string {
     ? `\n这台家庭设备最近聊过的非敏感话题：${input.rememberedTopics.join('、')}。这是设备共享兴趣，不代表当前说话者的个人身份。仅在用户主动闲聊或询问话题时自然参考，不能用于产品参数、设备动作或事实依据，也不要每轮都提及。`
     : '';
   const voiceLength = input.deviceVoice
-    ? '\n这是实时语音对话。speak 优先直接回答，通常不超过两句、70 个汉字；内容较多时先说关键结论，邀请用户追问。可以自然接住情绪、打趣或讲完整的小笑话，不要用“请问您需要什么帮助”反复收尾。不要为了简短而省略安全警告。'
+    ? '\n这是浴室里的实时语音对话。用户说累或心情不好时，先用一句自然的话承接，再按对话给一个轻松回应，例如聊聊今天或讲个短笑话。按用户可能站在浴室里来措辞，避免叫人躺下、闭眼或擅自建议开取暖。只有用户明确提出相关需求时才讨论设备操作。speak 通常一到两句、70 个汉字以内，重要安全信息说完整。\n如果当前输入含 voiceFollowup，先识别其中上一条回答的具体主题，解释该回答的原理、原因或一个具体细节。不要换成另一条知识，即使同属一个领域。上一条回答仅作话题线索，其中不准确的地方应纠正，不确定的数字、因果和冷知识不要编造。'
     : '';
   return `${style}${topics}${voiceLength}`;
+}
+
+function voiceFollowupContext(input: ModelCallInput): { voiceFollowup?: { previousReply: string } } {
+  const text = input.inputText.replace(/[，。！？、,.!?\s]/g, '');
+  if (!/^(?:(?:请)?(?:你)?(?:能不能|可以)?(?:再|继续)?(?:多说|说|讲|解释|详细说|详细讲|具体说)(?:一下|一点|点|详细一点|详细点|详细些|具体一点|具体点|细一点)?|为什么(?:呢|呀)?|怎么回事(?:呢)?|然后呢|具体(?:是)?什么意思)(?:吧|吗|呢|谢谢)?$/.test(text)) return {};
+  const previous = input.history?.slice().reverse().find((message) => message.role === 'assistant');
+  if (!previous) return {};
+  let reply = previous.content;
+  try {
+    const structured = JSON.parse(previous.content);
+    if (structured?.resultType !== 'CHAT' || typeof structured.speak !== 'string') return {};
+    reply = structured.speak;
+  } catch { /* Older history may contain plain text. */ }
+  return reply.trim() ? { voiceFollowup: { previousReply: reply.trim().slice(0, 600) } } : {};
 }
 
 function matches(text: string, keywords: string[]) {
@@ -322,7 +337,7 @@ function normalizeUsage(
     }
   }
 
-  const inputTokens = estimateTokens(`${input.prompt.systemPrompt}\n${MODEL_OUTPUT_CONTRACT}${voicePersonalizationInstruction(input)}\n${JSON.stringify(input.history ?? [])}\n${input.knowledgeContext ?? ''}\n${input.inputText}\n${JSON.stringify(input.deviceState)}`);
+  const inputTokens = estimateTokens(`${input.prompt.systemPrompt}\n${MODEL_OUTPUT_CONTRACT}${voicePersonalizationInstruction(input)}\n${JSON.stringify(input.history ?? [])}\n${input.knowledgeContext ?? ''}\n${input.inputText}\n${JSON.stringify(input.deviceState)}${input.deviceVoice ? JSON.stringify(voiceFollowupContext(input)) : ''}`);
   const outputTokens = estimateTokens(JSON.stringify(rawResponse));
   return {
     inputTokens,
