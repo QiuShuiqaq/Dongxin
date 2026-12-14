@@ -41,6 +41,7 @@ let eventDelivery: Promise<void> | undefined;
 let failNextHeartbeat = false;
 let heartbeatCalls = 0;
 let statusCalls = 0;
+let voiceDiagnosticCalls: Array<Record<string, unknown>> = [];
 let commandListCalls = 0;
 let errors: unknown[] = [];
 let deviceId = '';
@@ -68,6 +69,9 @@ replace('./deviceAccess.service.js', {
   },
   handleDeviceCommandResult: async () => undefined,
   commandToPollingResponse: (command: DeviceCommandRecord) => ({ commandId: command.id, intent: command.intent }),
+});
+replace('./deviceVoiceDiagnostics.service.js', {
+  handleDeviceVoiceDiagnostic: async (input: Record<string, unknown>) => { voiceDiagnosticCalls.push(input); },
 });
 
 const { startMqttGateway, stopMqttGateway, getMqttGatewayStatus, publishQueuedDeviceCommand, publishAudioTestControl } = await import('./mqttGateway.service.js');
@@ -113,6 +117,7 @@ beforeEach(() => {
   failNextHeartbeat = false;
   heartbeatCalls = 0;
   statusCalls = 0;
+  voiceDiagnosticCalls = [];
   commandListCalls = 0;
   errors = [];
   process.env.MQTT_ENABLED = 'true';
@@ -140,6 +145,16 @@ test('retained ONLINE is ignored and a first-seen QoS DUP heartbeat is processed
   await idle();
   assert.equal(heartbeatCalls, 1);
   assert.equal(commandListCalls, 1);
+  assert.deepEqual(errors, []);
+});
+
+test('voice diagnostics route with authenticated topic device and deduplicate redelivery', async () => {
+  const data = { stage: 'CI_WAKE_RX', wakeSequence: 7, wifiConnected: true };
+  transport.receive(deviceId, 'voice-diagnostic', 'diagnostic-1', data);
+  await idle();
+  transport.receive(deviceId, 'voice-diagnostic', 'diagnostic-1', data, { dup: true });
+  await idle();
+  assert.deepEqual(voiceDiagnosticCalls, [{ ...data, deviceId }]);
   assert.deepEqual(errors, []);
 });
 
@@ -194,6 +209,25 @@ test('a fresh registration retries queued commands even when presence was alread
   await idle();
   assert.equal(transport.publications.length, 1);
   assert.equal(commandListCalls, 2);
+  assert.deepEqual(errors, []);
+});
+
+test('manual operations and consumer commands are not replayed when a device reconnects', async () => {
+  const manual = { ...command(), slots: { delivery: 'operations' } };
+  const consumer = { ...command(), id: 'consumer-command', slots: { delivery: 'consumer' } };
+  const automatic = command();
+  commands = [manual, consumer, automatic];
+
+  transport.receive(deviceId, 'heartbeat', 'heartbeat-1', {});
+  await idle();
+  assert.equal(transport.publications.length, 1);
+  assert.equal((transport.publications[0]?.payload.data as Record<string, unknown>)?.commandId, automatic.id);
+
+  reconnect();
+  transport.receive(deviceId, 'heartbeat', 'heartbeat-2', {});
+  await idle();
+  assert.equal(transport.publications.length, 2);
+  assert.equal((transport.publications[1]?.payload.data as Record<string, unknown>)?.commandId, automatic.id);
   assert.deepEqual(errors, []);
 });
 

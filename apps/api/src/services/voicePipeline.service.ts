@@ -23,13 +23,18 @@ import { isEnvConfigured } from "../envStore.js";
 import { callModel } from "../modelGateway.js";
 import { applySafetyRules } from "../rules.js";
 import { getProductionCostSettings } from "../repositories/productionCost.repository.js";
+import {
+  activeVoiceInterestTopics,
+  getDeviceVoicePersonalization,
+  rememberDeviceVoiceInterest,
+} from '../repositories/deviceVoicePersonalization.repository.js';
 import { appendLog } from "./log.service.js";
 import { getVoiceKnowledge } from "./knowledge.service.js";
 import { matchOnlineRule, matchDirectDeviceCommand, looksLikeProblem, normalizeRuleText } from './onlineRule.service.js';
 export { matchOnlineRule } from './onlineRule.service.js';
 import { getDeviceProfile } from '../repositories/system.repository.js';
-import { isConversationEnd, voiceConversations } from "./conversation.service.js";
-import type { ConversationMessage } from "./conversation.service.js";
+import { asksForVoiceQuiet, isConversationEnd, voiceConversations } from "./conversation.service.js";
+import type { ConversationChannel, ConversationMessage } from "./conversation.service.js";
 import { findPrompt, listPrompts } from "./prompt.service.js";
 import { findProvider, getDefaultProviderForService, listProviders } from "./provider.service.js";
 import { getTestSet } from "./testSet.service.js";
@@ -52,7 +57,9 @@ import {
 import { ApiError } from '../http/apiError.js';
 import { voiceCommandGuard, assertVoiceRevision } from '../runtime/commandGuard.js';
 import { patchDeviceCommand } from '../repositories/system.repository.js';
-import { takeProactiveConfirmation } from './proactiveConfirmation.service.js';
+import { clearProactiveConfirmation, takeProactiveConfirmation } from './proactiveConfirmation.service.js';
+import { handleDeviceVoiceVolumeCommand } from './deviceVoiceVolume.service.js';
+import { handleDeviceMemoryVoiceCommand, recordDeviceConversationTurn } from './companionConversation.service.js';
 
 export async function runLlmModuleTest(input: {
   deviceId: string;
@@ -72,6 +79,7 @@ export async function runLlmModuleTest(input: {
     const result = await resolveByLlm(input.text.trim(), deviceState, input.providerId, input.promptId,
       input.llmHistoryTurns === undefined ? context.messages : input.llmHistoryTurns === 0 ? [] : context.messages.slice(-input.llmHistoryTurns * 2),
       input.knowledgeContext, input.llmTemperature, input.llmMaxOutputTokens);
+    const safetyResult = applySafetyRules(result.aiResult, deviceState, { inputText: input.text });
     const value = {
       conversationId: context.id,
       inputText: input.text.trim(),
@@ -81,28 +89,45 @@ export async function runLlmModuleTest(input: {
       aiResult: result.aiResult,
       rawResponse: result.rawResponse,
       evaluatedDeviceState: deviceState,
-      safetyResult: applySafetyRules(result.aiResult, deviceState),
+      safetyResult,
       latencyMs: result.latencyMs,
       usage: result.usage,
       error: result.error,
     };
-    return { value, turn: result.error ? undefined : { text: input.text.trim(), aiResult: result.aiResult, replyText: result.aiResult.speak }, end: isConversationEnd(input.text) };
+    return { value, turn: result.error ? undefined : { text: input.text.trim(), aiResult: result.aiResult, replyText: safetyResult.speak }, end: isConversationEnd(input.text) };
   }), { priority: 0 });
 }
 
 export async function runVoicePipeline(
   requestBody: unknown,
-  options: { priority?: number; signal?: AbortSignal; recordProductionHistory?: boolean } = {},
+  options: { priority?: number; signal?: AbortSignal; recordProductionHistory?: boolean; conversationChannel?: 'pipeline-test'; conversationUserId?: string; requireExistingConversation?: boolean } = {},
 ): Promise<VoicePipelineResponse> {
   const body = VoicePipelineRequestSchema.parse(requestBody);
+  if (options.conversationChannel === 'pipeline-test' && options.conversationUserId) {
+    companionPreviews.add(body);
+  }
+  if (body.inputSource.startsWith('DEVICE')) {
+    const preference = await getDeviceVoicePersonalization(body.deviceId);
+    body.ttsVoice ??= preference.ttsVoice ?? undefined;
+    body.replyStyle ??= preference.replyStyle;
+  }
+  const requestedAt = performance.now();
+  let queueLatencyMs: number | undefined;
   initialRevisions.set(body, getDeviceControlRevision(body.deviceId));
   try {
-    const response = await runVoiceWork(body.deviceId, () => runAdmittedPipeline(body), {
+    const response = await runVoiceWork(body.deviceId, () => {
+      queueLatencyMs = Math.round(performance.now() - requestedAt);
+      return runAdmittedPipeline(body, options.conversationChannel ?? 'pipeline', options.conversationUserId,
+        options.requireExistingConversation);
+    }, {
       priority: options.priority ?? (body.inputSource.startsWith('DEVICE') ? 1 : 0),
       signal: options.signal,
     });
+    if (body.inputSource === 'DEVICE_AUDIO' && options.conversationChannel !== 'pipeline-test' && body.testMode !== 'ASR_ONLY') {
+      recordDeviceConversationTurn(body.deviceId, response);
+    }
     if (options.recordProductionHistory && body.inputSource.startsWith('DEVICE')) {
-      await recordProductionVoiceHistorySafely(productionRecordFromPipeline(body, response));
+      await recordProductionVoiceHistorySafely({ ...productionRecordFromPipeline(body, response), queueLatencyMs });
     }
     return response;
   } catch (error) {
@@ -118,7 +143,12 @@ export async function runVoicePipeline(
         intent: null,
         safetyDecision: null,
         commandStatus: null,
-        latencyMs: null,
+        latencyMs: Math.round(performance.now() - requestedAt),
+        queueLatencyMs,
+        ...(pipelineProgress.get(body) ? {
+          turnId: pipelineProgress.get(body)!.turnId,
+          stageLatencies: stageLatencies(pipelineProgress.get(body)!.stages),
+        } : {}),
         costCny: null,
         error: safeVoiceHistoryError(error),
       });
@@ -128,19 +158,37 @@ export async function runVoicePipeline(
 }
 
 const initialRevisions = new WeakMap<VoicePipelineRequest, number>();
-async function runAdmittedPipeline(body: VoicePipelineRequest): Promise<VoicePipelineResponse> {
+const companionPreviews = new WeakSet<VoicePipelineRequest>();
+const pipelineProgress = new WeakMap<VoicePipelineRequest, { turnId: string; stages: VoicePipelineStage[] }>();
+
+function stageLatencies(stages: VoicePipelineStage[]) {
+  return Object.fromEntries((['ASR', 'LLM', 'TTS'] as const).map((key) => {
+    const stage = stages.find((candidate) => candidate.key === key);
+    return [key, stage && stage.status !== 'SKIPPED' ? stage.latencyMs : null];
+  })) as { ASR: number | null; LLM: number | null; TTS: number | null };
+}
+async function runAdmittedPipeline(body: VoicePipelineRequest, channel: Extract<ConversationChannel, 'pipeline' | 'pipeline-test'>,
+  userId?: string, requireExisting?: boolean): Promise<VoicePipelineResponse> {
   if (body.testMode === 'ASR_ONLY') return executeVoicePipeline(body, []);
-  if (body.ciWakeStart) voiceConversations.reset({ deviceId: body.deviceId, channel: 'pipeline' });
+  if (body.ciWakeStart) voiceConversations.reset({ deviceId: body.deviceId, channel });
   return voiceConversations.run(
-    { deviceId: body.deviceId, channel: 'pipeline' },
-    { conversationId: body.conversationId, resumeLatest: body.inputSource.startsWith('DEVICE') },
+    { deviceId: body.deviceId, channel, userId },
+    { conversationId: body.conversationId, requireExisting, resumeLatest: channel === 'pipeline' && body.inputSource.startsWith('DEVICE') },
     async (context) => {
       body.conversationId = context.id;
-      const response = await executeVoicePipeline(body, context.messages);
+      const response = await executeVoicePipeline(body, context.messages, channel === 'pipeline');
       response.conversationId = context.id;
       const text = removeWakeWord(response.transcript ?? '') || (response.route === 'ONLINE_RULE' ? response.transcript ?? '' : '');
       const ciPromptEcho = body.inputSource === 'DEVICE_AUDIO' && body.ciWakeAcknowledged && text === '我在';
-      const resolved = response.route !== 'UNRESOLVED' && !response.stages.some((stage) => stage.key === 'LLM' && stage.status === 'FAILED');
+      const localAudioReply = response.stages.some((stage) => stage.key === 'TTS' && stage.source === 'LOCAL_FIXED_AUDIO');
+      const resolved = response.route !== 'UNRESOLVED' && !response.stages.some((stage) =>
+        (stage.key === 'LLM' || stage.key === 'TTS') && stage.status === 'FAILED') &&
+        !(body.inputSource === 'DEVICE_AUDIO' && body.synthesizeSpeech && response.route !== 'OFFLINE' &&
+          response.replyText && !response.ttsAudioPath && !localAudioReply);
+      if (channel === 'pipeline' && resolved && text && response.aiResult.resultType === 'CHAT' && body.inputSource.startsWith('DEVICE')) {
+        try { await rememberDeviceVoiceInterest(body.deviceId, text); }
+        catch (error) { console.error('[voice-memory] failed to save interest', error); }
+      }
       return {
         value: response,
         turn: resolved && text && !ciPromptEcho ? {
@@ -149,7 +197,7 @@ async function runAdmittedPipeline(body: VoicePipelineRequest): Promise<VoicePip
           replyText: response.replyText,
           executionStatus: response.commandRecord?.status ?? 'NOT_EXECUTED',
         } : undefined,
-        end: isConversationEnd(text),
+        end: isConversationEnd(text) || (channel === 'pipeline-test' && !!userId && asksForVoiceQuiet(text)),
       };
     },
   );
@@ -172,7 +220,22 @@ function productionRecordFromPipeline(
     safetyDecision: response.safetyResult.decision,
     commandStatus: response.commandRecord?.status ?? null,
     latencyMs: response.totalLatencyMs,
+    turnId: response.sessionId,
+    stageLatencies: stageLatencies(response.stages),
     costCny: response.cost.totalCny,
+    costIncomplete: response.stages.some((stage) =>
+      ((stage.key === 'ASR' || stage.key === 'LLM' || stage.key === 'TTS') && stage.status === 'FAILED') ||
+      ((stage.key === 'ASR' || stage.key === 'LLM' || stage.key === 'TTS') && stage.detail.pricingUnavailable === true)),
+    costBreakdown: {
+      asrCny: response.cost.asrCny,
+      llmCny: response.cost.llmCny,
+      ttsCny: response.cost.ttsCny,
+    },
+    stageRequests: {
+      ASR: response.stages.some((stage) => stage.key === 'ASR' && (stage.status === 'COMPLETED' || stage.status === 'FAILED')),
+      LLM: response.stages.some((stage) => stage.key === 'LLM' && (stage.status === 'COMPLETED' || stage.status === 'FAILED')),
+      TTS: response.stages.some((stage) => stage.key === 'TTS' && (stage.status === 'COMPLETED' || stage.status === 'FAILED')),
+    },
     error: failed?.error?.slice(0, 500) ?? (failed ? `${failed.key}_${failed.status}` : null),
   };
 }
@@ -190,10 +253,11 @@ function safeVoiceHistoryError(error: unknown): string {
   return error instanceof Error ? error.name.slice(0, 500) : 'INTERNAL_ERROR';
 }
 
-async function executeVoicePipeline(body: VoicePipelineRequest, history: ConversationMessage[]): Promise<VoicePipelineResponse> {
+async function executeVoicePipeline(body: VoicePipelineRequest, history: ConversationMessage[], useProductionMemory = true): Promise<VoicePipelineResponse> {
   const started = performance.now();
   const sessionId = randomUUID();
   const stages: VoicePipelineStage[] = [];
+  pipelineProgress.set(body, { turnId: sessionId, stages });
   let transcript: string | null = body.text?.trim() || null;
   let asrCost = 0;
   let llmCost = 0;
@@ -270,6 +334,7 @@ async function executeVoicePipeline(body: VoicePipelineRequest, history: Convers
         inputMimeType: body.mimeType,
         outputText: asr.text,
         providerId: asr.providerId,
+        pricingUnavailable: asr.pricingUnavailable === true,
       },
       latencyMs: asr.latencyMs,
       costCny: asr.costCny,
@@ -442,7 +507,16 @@ async function executeVoicePipeline(body: VoicePipelineRequest, history: Convers
       ttsAudioPath: null,
     });
   }
-  const proactiveResponse = body.inputSource === 'DEVICE_AUDIO'
+  if (asksForVoiceQuiet(normalizedText)) {
+    if (useProductionMemory && body.inputSource === 'DEVICE_AUDIO') clearProactiveConfirmation(body.deviceId);
+    return finishPipeline({
+      sessionId, body, transcript, stages, route: 'ONLINE_RULE',
+      aiResult: chat('好，想聊的时候再叫我。'),
+      deviceState: await getDeviceState(body.deviceId), started,
+      cost: buildCost(asrCost, 0, 0, inputTokens, outputTokens, isEstimated),
+    });
+  }
+  const proactiveResponse = useProductionMemory && body.inputSource === 'DEVICE_AUDIO'
     ? takeProactiveConfirmation(body.deviceId, normalizedText) : null;
   const proactiveAnswer = proactiveResponse?.declined ? chat('好的，不开启。') :
     proactiveResponse?.intent ? control(proactiveResponse.intent, '好的，正在处理。') : null;
@@ -513,12 +587,18 @@ async function executeVoicePipeline(body: VoicePipelineRequest, history: Convers
     });
   }
 
-  const onlineRule = matchOnlineRule(normalizedText);
+  assertWorkActive();
+  const memoryReply = body.inputSource === 'DEVICE_AUDIO'
+    ? await handleDeviceMemoryVoiceCommand(body.deviceId, normalizedText) : null;
+  const volumeReply = memoryReply === null && body.inputSource === 'DEVICE_AUDIO'
+    ? await handleDeviceVoiceVolumeCommand(body.deviceId, normalizedText) : null;
+  const onlineRule = memoryReply !== null ? chat(memoryReply)
+    : volumeReply !== null ? chat(volumeReply) : matchOnlineRule(normalizedText);
   addStage(stages, {
     key: "ONLINE_RULE",
     label: "在线规则",
     status: onlineRule ? "MATCHED" : "COMPLETED",
-    source: onlineRule ? "SERVER_RULE" : "SERVER_RULE",
+    source: volumeReply !== null ? 'DEVICE_VOICE_VOLUME' : 'SERVER_RULE',
     result: onlineRule?.speak || "未命中简单规则",
     detail: {
       inputText: normalizedText,
@@ -620,9 +700,19 @@ async function executeVoicePipeline(body: VoicePipelineRequest, history: Convers
     body.promptId,
     body.llmHistoryTurns === undefined ? history : body.llmHistoryTurns === 0 ? [] : history.slice(-body.llmHistoryTurns * 2),
     knowledge.context,
-    body.llmTemperature,
+    body.llmTemperature ?? (body.inputSource === 'DEVICE_AUDIO' ? 0.55 : undefined),
     body.llmMaxOutputTokens,
+    body.inputSource.startsWith('DEVICE') || body.replyStyle !== undefined ? {
+      replyStyle: body.replyStyle,
+      rememberedTopics: useProductionMemory && body.inputSource.startsWith('DEVICE')
+        ? activeVoiceInterestTopics(await getDeviceVoicePersonalization(body.deviceId)) : [],
+      deviceVoice: body.inputSource === 'DEVICE_AUDIO' || body.synthesizeSpeech,
+    } : undefined,
   );
+  const llmAiResult = llmResult.aiResult.resultType === 'DEVICE_CONTROL' &&
+      (llmResult.aiResult.intent === 'VOLUME_UP' || llmResult.aiResult.intent === 'VOLUME_DOWN')
+    ? chat('要调节我的播报音量，可以说“把播报音量调大一点”或“把播报音量调到60%”。')
+    : llmResult.aiResult;
   inputTokens = llmResult.usage.inputTokens;
   outputTokens = llmResult.usage.outputTokens;
   llmCost = llmResult.usage.costCny ?? 0;
@@ -632,15 +722,17 @@ async function executeVoicePipeline(body: VoicePipelineRequest, history: Convers
     label: "LLM 大模型",
     status: llmResult.error ? "FAILED" : "COMPLETED",
     source: llmResult.providerId,
-    result: llmResult.aiResult.speak,
+    result: llmAiResult.speak,
     detail: {
       inputText: normalizedText,
-      output: llmResult.aiResult,
+      output: llmAiResult,
+      ...(llmAiResult !== llmResult.aiResult ? { modelOutput: llmResult.aiResult, volumeIntentNotDispatched: true } : {}),
       inputTokens,
       outputTokens,
       totalTokens: llmResult.usage.totalTokens,
       contextMessages: history.length,
       knowledgeHitCount: knowledge.hits.length,
+      pricingUnavailable: !llmResult.error && llmResult.usage.costCny === null,
     },
     latencyMs: llmResult.latencyMs,
     costCny: llmCost,
@@ -653,7 +745,7 @@ async function executeVoicePipeline(body: VoicePipelineRequest, history: Convers
     transcript,
     stages,
     route: "LLM",
-    aiResult: llmResult.aiResult,
+    aiResult: llmAiResult,
     deviceState,
     started,
     cost: buildCost(
@@ -759,7 +851,8 @@ async function finishPipeline(input: {
       initialRevisions.get(input.body) !== getDeviceControlRevision(input.body.deviceId)) {
     throw new ApiError(409, 'STALE_VOICE_COMMAND', '设备状态已变化，本次语音控制已取消，请重新操作');
   }
-  const safetyResult = applySafetyRules(input.aiResult, await getDeviceState(input.body.deviceId));
+  const safetyResult = applySafetyRules(input.aiResult, await getDeviceState(input.body.deviceId),
+    input.route === 'OFFLINE' ? {} : { inputText: input.transcript ?? input.body.text ?? '' });
   if (input.body.applyToDevice && safetyResult.commands.length) assertVoiceRevision(input.body.deviceId, initialRevisions.get(input.body)!);
   addStage(input.stages, {
     key: "SAFETY",
@@ -855,17 +948,22 @@ async function finishPipeline(input: {
     });
   }
 
-  let replyText =
-    safetyResult.decision === "NO_ACTION" ||
-    safetyResult.decision === "APPROVED"
-      ? input.aiResult.speak
-      : safetyResult.speak || input.aiResult.speak;
+  let replyText = safetyResult.decision === 'NO_ACTION' && input.aiResult.resultType !== 'DEVICE_CONTROL'
+    ? input.aiResult.speak
+    : safetyResult.speak || input.aiResult.speak;
+  if (safetyResult.decision === 'NEEDS_CONFIRMATION' && input.body.inputSource.startsWith('DEVICE')) {
+    replyText = '此操作需要二次确认，本次没有执行。';
+  }
   if (commandRecord && input.body.inputSource.startsWith("DEVICE")) {
     if (commandRecord.status === "QUEUED") {
       replyText = "设备暂未确认执行结果，请稍后查看状态。";
     } else if (commandRecord.status !== "APPLIED") {
       replyText = "设备未能执行这条指令，请检查设备状态。";
     }
+  }
+  if (companionPreviews.has(input.body) && safetyResult.commands.length
+    && !input.body.applyToDevice && safetyResult.decision === 'APPROVED') {
+    replyText = '我听懂了。这次体验只演示对话，没有操作浴霸。';
   }
   let ttsAudioBase64: string | null = null;
   let ttsAudioMimeType: string | null = null;
@@ -930,6 +1028,7 @@ async function finishPipeline(input: {
         inputText: replyText,
         outputAudioMimeType: tts.audioMimeType,
         providerId: tts.providerId,
+        pricingUnavailable: tts.pricingUnavailable === true,
       },
       latencyMs: tts.latencyMs,
       costCny: tts.costCny,
@@ -1043,7 +1142,9 @@ async function resolveByLlm(
   knowledgeContext?: string,
   temperature?: number,
   maxOutputTokens?: number,
+  personalization?: { replyStyle?: VoicePipelineRequest['replyStyle']; rememberedTopics?: string[]; deviceVoice?: boolean },
 ) {
+  const started = performance.now();
   const [providers, prompts, defaultProvider] = await Promise.all([
     listProviders(),
     listPrompts(),
@@ -1068,7 +1169,7 @@ async function resolveByLlm(
       promptVersion: prompt.version,
       aiResult: chat("当前没有可用的大模型，请先配置模型供应商。"),
       rawResponse: null,
-      latencyMs: 0,
+      latencyMs: Math.round(performance.now() - started),
       usage: emptyUsage(),
       error: "No model provider configured",
     };
@@ -1084,6 +1185,7 @@ async function resolveByLlm(
       knowledgeContext,
       temperature,
       maxOutputTokens,
+      ...personalization,
     });
     return {
       providerId: provider.id,
@@ -1091,7 +1193,7 @@ async function resolveByLlm(
       promptVersion: prompt.version,
       aiResult: modelOutput.aiResult,
       rawResponse: modelOutput.rawResponse,
-      latencyMs: modelOutput.latencyMs,
+      latencyMs: Math.round(performance.now() - started),
       usage: modelOutput.usage,
       error: null,
     };
@@ -1102,7 +1204,7 @@ async function resolveByLlm(
       promptVersion: prompt.version,
       aiResult: chat("当前大模型暂时不可用，请稍后再试。"),
       rawResponse: null,
-      latencyMs: 0,
+      latencyMs: Math.round(performance.now() - started),
       usage: emptyUsage(),
       error: error instanceof Error ? error.message : String(error),
     };

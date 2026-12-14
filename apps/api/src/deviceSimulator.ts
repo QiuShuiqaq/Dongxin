@@ -13,7 +13,16 @@ const initialState: DeviceState = {
 };
 
 function createSimulator(isDefault: boolean) {
-let currentState: DeviceState = { ...initialState, activeModes: [], isOnline: isDefault };
+// Only the built-in demonstration device starts with simulated measurements.
+// Physical devices must report sensors before cloud replies can use them.
+let currentState: DeviceState = {
+  ...initialState,
+  activeModes: [],
+  isOnline: isDefault,
+  ambientTemperature: isDefault ? initialState.ambientTemperature : null,
+  humidity: isDefault ? initialState.humidity : null,
+  hasOccupancy: isDefault ? initialState.hasOccupancy : null,
+};
 
 const exclusiveModeIntents = new Set<DeviceIntent>([
   'HEAT_WEAK_ON',

@@ -10,12 +10,17 @@ let publishAudioControl: (input: {
   deviceId: string;
 }) => Promise<void> = async () => undefined;
 const playbackCompletions: boolean[] = [];
+const conversionGains: number[] = [];
 let confirmationClears = 0;
 let llmRequest: unknown = null;
 const replace = (path: string, namedExports: Record<string, unknown>) =>
   mock.module(new URL(path, import.meta.url).href, { namedExports });
 replace("./deviceAudioAsset.service.js", {
-  convertWavToPcm16Mono: () => Buffer.alloc(320),
+  DEVICE_REPLY_PCM_GAIN: 0.7,
+  convertWavToPcm16Mono: (_wav: Buffer, _rate: number, gain: number) => {
+    conversionGains.push(gain);
+    return Buffer.alloc(320);
+  },
 });
 replace("./deviceRegistry.service.js", {
   getDevice: async () => {
@@ -75,6 +80,20 @@ test('LLM-only test accepts bounded fixed context and strictly limited in-memory
     deviceStatePatch: { activeModes: ['HEAT_STRONG_ON'] } }));
   await assert.rejects(testLlm({ deviceId: 'DX-EVAL-TEST', text: '测试',
     knowledgeContext: 'x'.repeat(3001) }));
+});
+
+test("device playback preview uses the same PCM gain as dialogue", async () => {
+  holdDevice = false;
+  conversionGains.length = 0;
+  try {
+    const deviceId = `audio-gain-${randomUUID()}`;
+    const record = await testTts({ deviceId, text: "测试音量", target: "DEVICE", volumePercent: 40 });
+    assert.equal(conversionGains.at(-1), 0.7);
+    assert.ok(record && "id" in record);
+    handleAudioTestDeviceStatus({ deviceId, testId: record.id, status: "COMPLETED" });
+  } finally {
+    holdDevice = true;
+  }
 });
 
 test("one device reserves audio before asynchronous validation and releases after completion", async () => {

@@ -1,8 +1,23 @@
 # 运维平台单机试点发布
 
-日期：2026-11-02。运维网页与 API 已部署至现有 ECS，已验证管理员登录、六个页面、访问鉴权及 API 重启后的知识数据保留。当前通过 SSH 隧道访问，尚未开放公网业务入口。实测记录见 [ECS 首次部署记录](../docs/reports/2026-11-02/ECS首次部署记录.md)。
+首次部署日期：2026-11-02。运维网页与 API 已部署至现有 ECS，已验证管理员登录、六个页面、访问鉴权及 API 重启后的知识数据保留。以下首次部署范围与隧道验证保留为当时记录，实测见 [ECS 首次部署记录](../docs/reports/2026-11-02/ECS首次部署记录.md)。
+
+2026-11-14 当前入口：`https://ops.zjdongxin.net` 已启用客户端证书与管理员登录双重门禁，不再依赖电脑公网 IP 白名单；`api.zjdongxin.net` 的设备入口独立运行。访问策略及回退见 [公网设备接入说明](PUBLIC-DEVICE-CUTOVER.md)。
 
 2026-11-09 更新：回环试点已切换至 `20261109T010947Z-55321cb0-dirty`，只读检查通过健康、登录、六个运营板块、设备列表及运行状态；设备入口仍被 Nginx 拒绝。ECS 同机已安装 PostgreSQL 17.11，仅监听本机回环地址，三版迁移已实库执行，应用账号连接及权限检查、隔离恢复演练均通过。**API 的设备、命令、知识等主路径仍是 JSON；数据库当前未接管业务，不得作为量产上线结论。** 本次记录见 [备案等待期验证记录](../docs/reports/2026-11-09-备案等待期验证记录.md)。
+
+2026-11-23 发布边界：家庭服务与微信小程序代码可以随下一版 API 先部署，但须保持 `CONSUMER_API_ENABLED=false`。现有记录只确认服务器已执行 001–003 迁移；部署前须再次核对实际版本，缺少的 004/005 在代码发布后单独执行。正式微信凭据、数据库及认领码准备完成后才启用家庭 API。完整顺序见下方“家庭服务分阶段启用”。这不改变上述 11 月 9 日历史试点记录。
+
+## 家庭服务分阶段启用
+
+本节只适用于现有单台 ECS 的受限样机试点，不是十万台设备的生产上线授权。`api.zjdongxin.net` 的 Nginx 模板虽允许 `/api/consumer/v1/`，API 在开关关闭时仍应返回 404；开放路由不等于开放家庭服务。正式小程序、真实微信和 BLE 配网均需另外验收。
+
+1. **保留现状并备份。** 核对当前 `current` 版本、API/MQTT 健康与运维登录；私下备份 `/etc/dongxin/api.env` 和 PostgreSQL。代码切换前用当前旧版本的 `backup-local-postgres.sh`、`verify-local-postgres-restore.sh` 检查旧库备份可恢复。旧库仅有 001–003 时，不要用含 004/005 的新版本严格迁移清单去校验该旧备份。
+2. **先发布兼容 API。** 在服务器配置中显式保持 `CONSUMER_API_ENABLED=false`，且生产环境不得启用 `CONSUMER_DEV_LOGIN_ENABLED`。按下方标准更新流程发布新包；确认 API、运维登录、既有设备入口和 MQTT 正常，消费者登录接口仍返回 404。此阶段不提供真实家庭账号或认领服务。
+3. **再迁移数据库。** 从已激活的新版本执行 `sudo bash /opt/dongxin/current/deploy/migrate-local-postgres.sh --apply`，补齐 `004_consumer_households` 与 `005_consumer_ai_usage`；脚本使用受限的 `/etc/dongxin/db-migrator.env`，不应改用 API 应用账号执行 DDL。迁移前后分别留备份；迁移后用 `verify-local-postgres.mjs` 核对版本校验值、应用账号权限，并对新备份运行隔离恢复检查。若迁移失败，保持家庭服务关闭并先排查，不因 API 已发布而继续启用。
+4. **最后启用家庭 API。** 东信正式微信小程序 AppID/AppSecret 到位、`api.zjdongxin.net` 的 HTTPS 和小程序合法 `request` 域名就绪后，在 `/etc/dongxin/api.env` 私下设置 `DATABASE_URL`（同机应用账号、主机 `127.0.0.1`）、`DATABASE_TLS_MODE=local`、独立的 32 字符以上 `CONSUMER_TOKEN_SECRET`、`WECHAT_MINIAPP_APP_ID`、`WECHAT_MINIAPP_APP_SECRET` 和 `CONSUMER_API_ENABLED=true`。重启 API 并核对启动日志；迁移版本缺失时 API 会拒绝启动，不应绕过校验。公网 `/api/consumer/v1/auth/dev` 必须始终返回 404。经微信真实登录与设备预览/认领验证后，再逐台安全生成认领码并制作机身码。认领码只显示一次，避免进入录屏、普通日志和 Git。
+
+`activate-release.sh` 只切换代码和备份持久目录，不会迁移或回滚 PostgreSQL；发布回退时不能把旧数据库快照直接覆盖已写入的家庭数据。当前设备、命令、知识等主路径仍以 JSON/进程状态为主，家庭数据使用 PostgreSQL 不代表整个系统已完成生产持久化。
 
 ## 本次范围
 
@@ -28,9 +43,13 @@
 
 `dongxin` 为无登录权限的服务账号。代码只读；该账号可写 `/etc/dongxin` 与 `/var/lib/dongxin`。Nginx 必须能读取网页目录。应用日志交给 journal；控制日志空间并定期检查磁盘。备份需安全下载到本地或其他存储，同机副本不能覆盖整机故障。
 
-## 当前电脑访问
+## 当前电脑访问（2026-11-14）
 
-当前地址为 `http://127.0.0.1:8080`。该地址通过 SSH 隧道连接 ECS，并非本地开发服务。账号为 `admin`，初始随机密码保存在本机 `D:\workspace\.ssh\dongxin-ecs-admin-20261102.txt`，文件已限制访问权限，不纳入 Git。
+在本机当前 Windows 用户下打开 `https://ops.zjdongxin.net`，浏览器提示选择证书时选 `Dongxin Ops Computer 2026`，然后使用管理员账号登录。客户端私钥在该用户的 Windows 证书库中不可导出，ECS 只保存签发 CA 的公钥证书。公网 IP 变化不再影响此网页入口；浏览器或 Clash 应对 `*.zjdongxin.net` 直连。证书 2028-11-14 到期，须提前续签。SSH 22 仍受阿里云安全组来源 IP 限制，与网页门禁不同。
+
+### 早期隧道预览记录
+
+早期预览地址为 `http://127.0.0.1:8080`。该地址通过 SSH 隧道连接 ECS，并非本地开发服务。账号为 `admin`，当时的初始随机密码保存在本机 `D:\workspace\.ssh\dongxin-ecs-admin-20261102.txt`，文件已限制访问权限，不纳入 Git。
 
 电脑重启或隧道断开后，在 PowerShell 执行：
 
@@ -102,7 +121,7 @@ node scripts/probe-operations-readonly.mjs http://127.0.0.1:8080/ D:\workspace\.
 
 现阶段无需添加 `@`、`www`、邮件或 IPv6 记录。购买域名与 DNS 生效不等于完成 ICP 备案。大陆 ECS 正式公开网站前，先核实企业域名实名认证及 ICP 备案要求，可与内部部署并行处理。
 
-备案和证书就绪后：为 `ops.zjdongxin.net` 安装有效 HTTPS 证书，将证书和私钥放入 `nginx-https.conf` 指定位置，用该模板替换回环入口配置；将 `api.env` 的 `OPS_CORS_ORIGINS` 改为 `https://ops.zjdongxin.net`，重启 API，`nginx -t` 通过后再重载 Nginx。私钥不放进发布包。配置证书到期监测与续签，最后按实际需要开放安全组 443、80；内部员工试点可先仅允许已知办公公网 IP。
+备案和证书就绪后：为 `ops.zjdongxin.net` 安装有效 HTTPS 证书，以 `nginx-public.conf.template` 中的客户端证书门禁配置替换回环入口；将 `api.env` 的 `OPS_CORS_ORIGINS` 改为 `https://ops.zjdongxin.net`，重启 API，`nginx -t` 通过后再重载 Nginx。服务器证书私钥及运营客户端 CA 私钥均不放进发布包，ECS 仅保存运营客户端 CA 公钥证书。配置服务器证书到期监测与续签，并单独安排运营客户端证书续期；安全组 443、80 按设备入口和证书续期需求开放，运营网页始终要求客户端证书和管理员登录，不依赖办公公网 IP。具体切换与丢失恢复见 [公网设备接入说明](PUBLIC-DEVICE-CUTOVER.md)。
 
 网页通过自己的 `/api/` 访问 API，不需要开放 3077。后续 `api.zjdongxin.net` 需要独立配置相应证书和设备认证入口，并让固件信任证书链；仅增加 DNS 记录不会完成设备接入。
 

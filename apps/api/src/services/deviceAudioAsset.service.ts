@@ -22,7 +22,8 @@ export interface DeviceAudioAssetDescriptor {
 const assets = new Map<string, DeviceAudioAsset>();
 const ASSET_TTL_MS = 10 * 60 * 1000;
 const MAX_ASSETS = 30;
-const MAX_PCM_BYTES = 512 * 1024;
+const MAX_PCM_BYTES = 1024 * 1024;
+export const DEVICE_REPLY_PCM_GAIN = 0.7;
 
 export function createDeviceVoiceReplyAsset(input: {
   deviceId: string;
@@ -32,7 +33,7 @@ export function createDeviceVoiceReplyAsset(input: {
   const pcm = convertWavToPcm16Mono(
     Buffer.from(input.wavBase64, "base64"),
     16000,
-    0.28,
+    DEVICE_REPLY_PCM_GAIN,
   );
   if (pcm.length > MAX_PCM_BYTES) {
     throw new ApiError(

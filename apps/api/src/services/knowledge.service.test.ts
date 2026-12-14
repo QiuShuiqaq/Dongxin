@@ -45,6 +45,41 @@ test('unknown warranty and model facts fall back while ordinary chat remains ava
     'general product matches do not establish a model specification');
 });
 
+test('an explicit new chat topic does not inherit an earlier company question', () => {
+  const company = { ...document, title: '东信企业概况', content: '东信企业测试资料。', tags: ['东信'] };
+  const history = [company.title, '今天天气怎么样', '啊', '那叫话吧'];
+  for (const question of ['那你个笑话吧', '那讲个笑话吧', '讲个故事']) {
+    const result = selectVoiceKnowledge([company], question, history);
+    assert.equal(result.blockedAnswer, null, question);
+    assert.equal(result.context, '', question);
+    assert.deepEqual(result.hits, [], question);
+  }
+  const directTransition = selectVoiceKnowledge([company], '那讲个笑话吧', [company.title]);
+  assert.equal(directTransition.blockedAnswer, null);
+  assert.equal(directTransition.context, '');
+});
+
+test('creative and companion requests bypass even a lexical FAQ match unless asking product facts', () => {
+  const faq = { ...document, title: '讲个笑话', content: '企业资料里的固定答案。', tags: ['笑话', '太空', '浴霸'] };
+  const history = ['东信企业概况'];
+  for (const question of ['讲个笑话', '陪我聊会儿', '那我们聊聊太空', '那我们谈谈宇宙', '那给我讲个太空趣事', '今天不开心，安慰我', '讲个关于浴霸的笑话', '讲个关于浴霸的故事']) {
+    const result = selectVoiceKnowledge([faq], question, history);
+    assert.equal(result.fastAnswer, null, question);
+    assert.equal(result.blockedAnswer, null, question);
+    assert.equal(result.context, '', question);
+    assert.deepEqual(result.hits, [], question);
+  }
+  assert.ok(selectVoiceKnowledge([], '浴霸能讲故事吗', history).blockedAnswer);
+  assert.ok(selectVoiceKnowledge([], '东信的创业故事呢', history).blockedAnswer);
+});
+
+test('product and safety questions remain conservative even when they mention a chat topic', () => {
+  const history = ['东信企业概况'];
+  for (const question of ['那东信的创业故事呢', '给我讲讲东信的创业故事', '讲个关于东信的故事', '那浴霸能讲故事吗', '那这个型号能讲故事吗', '那这款产品功率是多少', '那它保修多久']) {
+    assert.ok(selectVoiceKnowledge([], question, history).blockedAnswer, question);
+  }
+});
+
 test('paragraph retrieval finds evidence beyond the beginning and retains its identity', () => {
   const deep = { ...document, sourceId: 'source-fixture', sourceLocation: '第 8 页', content: `${'无关介绍'.repeat(400)}\n\n测试专用水滴防护检查：不得使用水冲洗面板。` };
   const result = selectVoiceKnowledge([deep], '水滴防护检查');

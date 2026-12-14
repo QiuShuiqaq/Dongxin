@@ -1,6 +1,8 @@
-# Public cutover template. Do not install with the placeholder below.
-# Both names may share TCP 443, but only the operations virtual host is IP restricted.
+# Public cutover template. Operations requires a client certificate and staff login.
+# Both names share TCP 443; device API authentication is independent.
 limit_req_zone $binary_remote_addr zone=dongxin_login:1m rate=5r/m;
+limit_req_zone $binary_remote_addr zone=dongxin_consumer_login:1m rate=10r/m;
+limit_req_zone $binary_remote_addr zone=dongxin_consumer_api:2m rate=15r/s;
 
 server {
     listen 443 ssl http2 default_server;
@@ -14,8 +16,9 @@ server {
     ssl_certificate /etc/letsencrypt/live/ops.zjdongxin.net/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/ops.zjdongxin.net/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
-    allow __DONGXIN_OFFICE_CIDR__;
-    deny all;
+    ssl_client_certificate /etc/nginx/dongxin-ops-client-ca.pem;
+    ssl_verify_client on;
+    ssl_verify_depth 1;
 
     root /opt/dongxin/current/apps/operations-console/dist;
     index index.html;
@@ -43,8 +46,9 @@ server {
     location /api/ {
         return 404;
     }
-    location = /lab { return 308 /lab/; }
-    location = /lab/ { rewrite ^ /lab.html last; }
+    location = /lab { return 308 /; }
+    location = /lab/ { return 308 /; }
+    location = /lab.html { return 308 /; }
     location /assets/ {
         try_files $uri =404;
         expires 1h;
@@ -69,6 +73,20 @@ server {
         client_max_body_size 1m;
         client_body_timeout 20s;
         include /opt/dongxin/current/deploy/nginx-device-proxy.conf;
+    }
+    location = /api/consumer/v1/auth/dev { return 404; }
+    location = /api/consumer/v1/auth/wechat {
+        limit_req zone=dongxin_consumer_login burst=5 nodelay;
+        limit_req_status 429;
+        client_max_body_size 16k;
+        include /etc/nginx/dongxin-proxy.conf;
+    }
+    location ^~ /api/consumer/v1/ {
+        limit_req zone=dongxin_consumer_api burst=30 nodelay;
+        limit_req_status 429;
+        client_max_body_size 16k;
+        client_body_timeout 15s;
+        include /etc/nginx/dongxin-proxy.conf;
     }
     location / { return 404; }
 }

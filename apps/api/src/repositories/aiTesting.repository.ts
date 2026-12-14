@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { extname, resolve } from "node:path";
+import { extname, isAbsolute, relative, resolve, sep } from "node:path";
 import type {
   AiServiceDefaults,
   AsrDataset,
@@ -126,7 +126,16 @@ export async function saveBatchRun(run: BatchTestRun): Promise<BatchTestRun> {
     const next = [...runs];
     if (index >= 0) next[index] = BatchTestRunSchema.parse(run);
     else next.push(BatchTestRunSchema.parse(run));
-    await writeJsonFile(BATCH_RUNS_FILE, next.slice(-100));
+    const activeIds = new Set(next.filter((item) => item.status === 'QUEUED' || item.status === 'RUNNING').map((item) => item.id));
+    const recentIds = new Set(next.filter((item) => !activeIds.has(item.id)).slice(-100).map((item) => item.id));
+    const retained = next.filter((item) => activeIds.has(item.id) || recentIds.has(item.id));
+    const evicted = next.filter((item) => !activeIds.has(item.id) && !recentIds.has(item.id));
+    await writeJsonFile(BATCH_RUNS_FILE, retained);
+    for (const item of evicted) {
+      const directory = resolve(artifactsRoot, 'tts', item.id);
+      assertInsideArtifacts(resolve(directory, 'item'));
+      await rm(directory, { recursive: true, force: true });
+    }
     return run;
   });
 }
@@ -156,8 +165,8 @@ function safeAudioExtension(fileName: string): string {
 }
 
 function assertInsideArtifacts(path: string): void {
-  const root = `${artifactsRoot.toLowerCase()}\\`;
-  if (!path.toLowerCase().startsWith(root)) {
+  const child = relative(artifactsRoot, path);
+  if (!child || child === '..' || child.startsWith(`..${sep}`) || isAbsolute(child)) {
     throw new Error("Artifact path escaped the test artifact directory");
   }
 }

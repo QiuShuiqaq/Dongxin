@@ -18,13 +18,14 @@ import { runVoiceWork, assertWorkActive } from '../runtime/workload.js';
 import { getDeviceControlRevision } from '../deviceSimulator.js';
 import { ApiError } from '../http/apiError.js';
 import { voiceCommandGuard } from '../runtime/commandGuard.js';
+import type { ConversationMessage } from './conversation.service.js';
 
-export async function handleVoiceTurn(requestBody: unknown): Promise<VoiceTurnResponse> {
+export async function handleVoiceTurn(requestBody: unknown, context: { history?: ConversationMessage[] } = {}): Promise<VoiceTurnResponse> {
   const body = VoiceTurnRequestSchema.parse(requestBody);
   const revision = getDeviceControlRevision(body.deviceId);
-  return runVoiceWork(body.deviceId, () => executeVoiceTurn(body, revision));
+  return runVoiceWork(body.deviceId, () => executeVoiceTurn(body, revision, context));
 }
-async function executeVoiceTurn(body: ReturnType<typeof VoiceTurnRequestSchema.parse>, revision: number): Promise<VoiceTurnResponse> {
+async function executeVoiceTurn(body: ReturnType<typeof VoiceTurnRequestSchema.parse>, revision: number, context: { history?: ConversationMessage[] } = {}): Promise<VoiceTurnResponse> {
   const deviceState = await getDeviceState(body.deviceId);
   const model = (await getDeviceProfile(body.deviceId))?.model;
   const lowCostResult = await resolveLowCostIntent(body.text, model);
@@ -53,6 +54,7 @@ async function executeVoiceTurn(body: ReturnType<typeof VoiceTurnRequestSchema.p
       prompt,
       inputText: body.text,
       deviceState,
+      history: context.history,
       knowledgeContext: (await getVoiceKnowledge(body.text, [], model)).context,
     });
     source = 'llm';
@@ -67,7 +69,7 @@ async function executeVoiceTurn(body: ReturnType<typeof VoiceTurnRequestSchema.p
   if (body.applyToDevice && aiResult.resultType === 'DEVICE_CONTROL' && revision !== getDeviceControlRevision(body.deviceId)) {
     throw new ApiError(409, 'STALE_VOICE_COMMAND', '设备状态已变化，本次语音控制已取消，请重新操作');
   }
-  const safetyResult = applySafetyRules(aiResult, await getDeviceState(body.deviceId));
+  const safetyResult = applySafetyRules(aiResult, await getDeviceState(body.deviceId), { inputText: body.text });
   let commandRecord: DeviceCommandRecord | null = null;
   let nextState = deviceState;
 

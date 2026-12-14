@@ -6,6 +6,7 @@ import { readJsonFile, updateJsonFile } from '../storage.js';
 import {
   appendPostgresVoiceTurn,
   pagePostgresDeviceVoiceTurns,
+  summarizePostgresDeviceVoiceUsage,
   type DeviceVoiceHistoryResult,
 } from './postgresVoice.repository.js';
 import { voiceHistoryBackend } from './voiceHistory.repository.js';
@@ -25,7 +26,25 @@ export const ProductionVoiceHistoryRecordSchema = z.object({
   safetyDecision: z.string().max(64).nullable(),
   commandStatus: z.string().max(64).nullable(),
   latencyMs: z.number().nonnegative().nullable(),
+  turnId: z.string().min(1).max(128).optional(),
+  queueLatencyMs: z.number().nonnegative().optional(),
+  stageLatencies: z.object({
+    ASR: z.number().nonnegative().nullable(),
+    LLM: z.number().nonnegative().nullable(),
+    TTS: z.number().nonnegative().nullable(),
+  }).strict().optional(),
   costCny: z.number().nonnegative().nullable(),
+  costIncomplete: z.boolean().optional(),
+  costBreakdown: z.object({
+    asrCny: z.number().nonnegative(),
+    llmCny: z.number().nonnegative(),
+    ttsCny: z.number().nonnegative(),
+  }).strict().optional(),
+  stageRequests: z.object({
+    ASR: z.boolean(),
+    LLM: z.boolean(),
+    TTS: z.boolean(),
+  }).strict().optional(),
   error: z.string().max(500).nullable(),
   createdAt: z.string().datetime({ offset: true }),
 }).strict();
@@ -70,7 +89,13 @@ export async function appendProductionVoiceHistory(input: ProductionVoiceHistory
         safetyDecision: parsed.safetyDecision,
         commandStatus: parsed.commandStatus,
         latencyMs: parsed.latencyMs ?? undefined,
+        turnId: parsed.turnId,
+        queueLatencyMs: parsed.queueLatencyMs,
+        stageLatencies: parsed.stageLatencies,
         totalCny: parsed.costCny ?? undefined,
+        costIncomplete: parsed.costIncomplete,
+        costBreakdown: parsed.costBreakdown,
+        stageRequests: parsed.stageRequests,
         error: parsed.error,
         externalSessionId: parsed.sessionId,
       },
@@ -89,6 +114,59 @@ export async function appendProductionVoiceHistory(input: ProductionVoiceHistory
       result: record,
     };
   });
+}
+
+export type ProductionVoiceUsageSummary = {
+  deviceId: string;
+  from: string;
+  to: string;
+  turns: number;
+  unpricedTurns: number;
+  byStage: { stage: 'ASR' | 'LLM' | 'TTS'; requests: number; estimatedCostCny: number }[];
+  totalEstimatedCostCny: number;
+  unattributedEstimatedCostCny: number;
+  billing: 'ESTIMATE_NOT_PROVIDER_INVOICE';
+};
+
+export async function summarizeProductionVoiceUsage(
+  deviceId: string,
+  from: string,
+  to: string,
+): Promise<ProductionVoiceUsageSummary> {
+  const totals = voiceHistoryBackend() === 'postgres'
+    ? await summarizePostgresDeviceVoiceUsage(requiredPool(), deviceId, from, to)
+    : summarizeFileDeviceVoiceUsage(
+        pruneProductionVoiceHistory(z.array(ProductionVoiceHistoryRecordSchema).parse(
+          await readJsonFile<ProductionVoiceHistoryRecord[]>(FILE_NAME, []),
+        )), deviceId, from, to,
+      );
+  return { deviceId, from, to, ...totals, billing: 'ESTIMATE_NOT_PROVIDER_INVOICE' };
+}
+
+export function summarizeFileDeviceVoiceUsage(
+  records: ProductionVoiceHistoryRecord[],
+  deviceId: string,
+  from: string,
+  to: string,
+): Omit<ProductionVoiceUsageSummary, 'deviceId' | 'from' | 'to' | 'billing'> {
+  const matching = records.filter((item) => item.deviceId === deviceId &&
+    item.createdAt.slice(0, 10) >= from && item.createdAt.slice(0, 10) <= to);
+  const stages = ['ASR', 'LLM', 'TTS'] as const;
+  const field = { ASR: 'asrCny', LLM: 'llmCny', TTS: 'ttsCny' } as const;
+  const rounded = (value: number) => Math.round(value * 1_000_000) / 1_000_000;
+  return {
+    turns: matching.length,
+    unpricedTurns: matching.filter((item) => item.costCny === null || item.costIncomplete === true).length,
+    byStage: stages.map((stage) => ({
+      stage,
+      requests: matching.filter((item) => item.stageRequests?.[stage]).length,
+      estimatedCostCny: rounded(matching.reduce((sum, item) => sum + (item.costBreakdown?.[field[stage]] ?? 0), 0)),
+    })),
+    totalEstimatedCostCny: rounded(matching.reduce((sum, item) => sum + (item.costCny ?? 0), 0)),
+    unattributedEstimatedCostCny: rounded(matching.reduce((sum, item) =>
+      sum + Math.max(0, (item.costCny ?? 0) - (item.costBreakdown
+        ? item.costBreakdown.asrCny + item.costBreakdown.llmCny + item.costBreakdown.ttsCny : 0)), 0)),
+  };
 }
 
 export async function pageProductionVoiceHistory(filter: ProductionVoiceHistoryFilter): Promise<{

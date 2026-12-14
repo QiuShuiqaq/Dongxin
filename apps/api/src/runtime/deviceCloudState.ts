@@ -36,9 +36,9 @@ export function deviceStateChanged(previous: DeviceState, current: DeviceState):
 export function cloudStateToDeviceStatePatch(state: DeviceCloudState, previous: DeviceState): Partial<DeviceState> {
   const patch: Partial<DeviceState> = {
     isOnline: state.isOnline,
-    ambientTemperature: state.ambientTemperature ?? undefined,
-    humidity: state.humidity ?? undefined,
-    hasOccupancy: state.hasOccupancy ?? undefined,
+    ambientTemperature: state.ambientTemperature,
+    humidity: state.humidity,
+    hasOccupancy: state.hasOccupancy,
     faultCode: state.faultCode,
   };
 

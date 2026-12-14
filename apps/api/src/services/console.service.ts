@@ -13,7 +13,7 @@ import { getProactiveSettings } from "./proactive.service.js";
 import { getOperationsAuthStatus } from "./operationsAuth.service.js";
 import { getRuntimeStatus } from '../runtime/status.js';
 import { PILOT_DEVICE_LIMIT } from '../runtime/pilotLimits.js';
-import { isOperationalDevice } from '../runtime/operationsDeviceVisibility.js';
+import { CLOUD_SIMULATOR_ID, isInspectableCloudSimulator, isOperationalDevice } from '../runtime/operationsDeviceVisibility.js';
 import {
   listBoardProfiles,
   listProductProfiles,
@@ -174,7 +174,7 @@ export async function getOperationsConsoleData(section = 'all') {
     },
     productionReadiness: {
       database: "LOCAL_JSON_NOT_PRODUCTION",
-      pilotDeviceCount: devices.filter((device) => device.protocol !== 'SIMULATOR').length,
+      pilotDeviceCount: devices.filter((device) => device.protocol !== 'SIMULATOR' && device.id !== CLOUD_SIMULATOR_ID).length,
       pilotDeviceLimit: PILOT_DEVICE_LIMIT,
       mqtt: getMqttGatewayStatus().brokerUrl.startsWith('mqtts://') ? 'MQTT_TLS' : 'LOCAL_BROKER',
       authentication: getOperationsAuthStatus().readiness,
@@ -185,7 +185,9 @@ export async function getOperationsConsoleData(section = 'all') {
 
 export async function getOperationsDevicePage(query: { page: number; pageSize: number; search: string; status?: string }) {
   const search = query.search.trim().toLowerCase();
-  const devices = (await listDeviceProfiles()).filter(isOperationalDevice)
+  const simulatorSearch = search === CLOUD_SIMULATOR_ID.toLowerCase();
+  const devices = (await listDeviceProfiles()).filter((device) =>
+    isOperationalDevice(device) || (simulatorSearch && isInspectableCloudSimulator(device)))
     .filter((device) => (!query.status || device.status === query.status)
       && (!search || [device.id, device.name, device.model, device.firmwareVersion ?? ''].join(' ').toLowerCase().includes(search)))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -203,7 +205,8 @@ export async function getOperationsDeviceDetail(deviceId: string): Promise<Opera
   const [devices, events, commands] = await Promise.all([
     listDeviceProfiles(), listDeviceEvents(), listDeviceCommands(),
   ]);
-  const device = devices.find((item) => item.id === deviceId && isOperationalDevice(item));
+  const device = devices.find((item) => item.id === deviceId &&
+    (isOperationalDevice(item) || isInspectableCloudSimulator(item)));
   if (!device) throw new ApiError(404, 'DEVICE_NOT_FOUND', '设备不存在');
   const deviceEvents = events.filter((item) => item.deviceId === deviceId).reverse();
   const recentEvents = deviceEvents.slice(0, 20);

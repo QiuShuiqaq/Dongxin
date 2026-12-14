@@ -5,9 +5,9 @@ import { applyDeviceCommand, getDeviceState, patchDeviceState } from '../deviceS
 
 export const PatchDeviceStateSchema = z.object({
   isOnline: z.boolean().optional(),
-  ambientTemperature: z.number().optional(),
-  humidity: z.number().optional(),
-  hasOccupancy: z.boolean().optional(),
+  ambientTemperature: z.number().nullable().optional(),
+  humidity: z.number().nullable().optional(),
+  hasOccupancy: z.boolean().nullable().optional(),
   voiceBroadcastEnabled: z.boolean().optional(),
   faultCode: z.string().nullable().optional()
 });

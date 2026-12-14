@@ -53,6 +53,22 @@ test('gateway sends history and knowledge with an enforced JSON contract', async
   assert.equal(result.usage.totalTokens, 62);
 });
 
+test('Qwen3.6 Flash disables thinking when requesting JSON Object output', async () => {
+  let body: any;
+  globalThis.fetch = async (_url, init) => {
+    body = JSON.parse(String(init?.body));
+    return Response.json({ choices: [{ message: { content: JSON.stringify(chat) }, finish_reason: 'stop' }] });
+  };
+  await callModel({
+    provider: { ...provider, model: 'qwen3.6-flash', requestBody: { enable_thinking: true } },
+    prompt, deviceState: state, inputText: 'test',
+  });
+  assert.equal(body.enable_thinking, false);
+  assert.deepEqual(body.response_format, { type: 'json_object' });
+  await callModel({ provider, prompt, deviceState: state, inputText: 'test' });
+  assert.equal(body.enable_thinking, undefined);
+});
+
 test('truncated and non-JSON model replies fail with readable errors', async () => {
   globalThis.fetch = async () => Response.json({ choices: [{ finish_reason: 'length', message: { content: '{' } }] });
   await assert.rejects(callModel({ provider, prompt, deviceState: state, inputText: '你好' }), /输出长度上限/);

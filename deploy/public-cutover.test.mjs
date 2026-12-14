@@ -23,14 +23,13 @@ test('HTTPS loopback lookup supports Node single-address and all-address callbac
   });
 });
 
-test('public Nginx rendering binds operations access to one verified IPv4', () => {
-  const template = 'allow __DONGXIN_OFFICE_CIDR__;';
-  assert.equal(renderPublicNginx(template, '115.230.134.188'), 'allow 115.230.134.188/32;');
-  for (const address of ['0.0.0.0', '127.0.0.1', '192.168.1.2', '172.16.0.1', '100.64.1.1',
-    '115.230.134.188/24', 'bad']) {
-    assert.throws(() => renderPublicNginx(template, address));
-  }
-  assert.throws(() => renderPublicNginx('allow none;', '115.230.134.188'));
+test('public Nginx rendering requires client certificates without an IP allowlist', async () => {
+  const template = await readFile(new URL('./nginx-public.conf.template', import.meta.url), 'utf8');
+  assert.equal(renderPublicNginx(template), template);
+  assert.throws(() => renderPublicNginx(template.replace('ssl_verify_client on;', 'ssl_verify_client off;')));
+  assert.throws(() => renderPublicNginx(template.replace('ssl_verify_depth 1;', 'allow 127.0.0.1;')));
+  assert.throws(() => renderPublicNginx(template.replace('ssl_client_certificate /etc/nginx/dongxin-ops-client-ca.pem;',
+    'ssl_client_certificate /tmp/other.pem;')));
 });
 
 test('operations virtual host exposes only staff APIs and blocks legacy device control', async () => {
@@ -43,6 +42,20 @@ test('operations virtual host exposes only staff APIs and blocks legacy device c
   }
   assert.match(operationsHost, /location \/api\/ \{\s*return 404;/);
   assert.doesNotMatch(operationsHost, /location \/api\/ \{\s*include/);
+  assert.match(operationsHost, /ssl_verify_client on;/);
+  assert.doesNotMatch(operationsHost, /(?:^|\n)\s*(?:allow|deny)\s/);
+});
+
+test('public API host exposes only authenticated device and bounded consumer surfaces', async () => {
+  const template = await readFile(new URL('./nginx-public.conf.template', import.meta.url), 'utf8');
+  const apiHost = template.split('server_name api.zjdongxin.net;')[1];
+  assert.ok(apiHost);
+  assert.match(apiHost, /location \^~ \/api\/device\/v1\//);
+  assert.match(apiHost, /location \^~ \/api\/consumer\/v1\//);
+  assert.match(apiHost, /location = \/api\/consumer\/v1\/auth\/wechat[\s\S]*?limit_req zone=dongxin_consumer_login/);
+  assert.match(apiHost, /location = \/api\/consumer\/v1\/auth\/dev \{ return 404; \}/);
+  assert.match(apiHost, /location \/ \{ return 404; \}/);
+  assert.doesNotMatch(apiHost, /ssl_verify_client on;/);
 });
 
 test('single pilot replaces only placeholders with independent private credentials',
@@ -103,9 +116,9 @@ test('deploy CLIs run through a current-release directory symlink',
 
       const output = join(directory, 'candidate.conf');
       const rendered = spawnSync(process.execPath, [join(linkedDeploy, 'render-public-nginx.mjs'),
-        '--office-ip', '115.230.134.188', '--output', output], { encoding: 'utf8' });
+        '--output', output], { encoding: 'utf8' });
       assert.equal(rendered.status, 0, rendered.stderr);
-      assert.match(await readFile(output, 'utf8'), /allow 115\.230\.134\.188\/32;/);
+      assert.match(await readFile(output, 'utf8'), /ssl_verify_client on;/);
 
       for (const script of ['provision-public-pilot.mjs', 'write-device-provisioning.mjs']) {
         const invoked = spawnSync(process.execPath, [join(linkedDeploy, script)], { encoding: 'utf8' });

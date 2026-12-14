@@ -250,9 +250,22 @@ export function isRestrictedQuestion(question: string) {
 function requiresEvidence(question: string) {
   return isRestrictedQuestion(question) || /东信|浴霸|贵公司|你们公司|这台设备|这款产品|产品参数|售后|额定|功率|支持.*(?:功能|夜灯|蓝牙|恒温|净化)|保养|清洁/.test(question);
 }
+function isStandaloneChatRequest(question: string): boolean {
+  if (isRestrictedQuestion(question)) return false;
+  const creative = /笑话|段子|趣事|脑筋急转弯|故事|陪我(?:聊|说)|聊会儿|聊天|安慰我|哄我开心|说点(?:有趣|好玩|开心)|逗我开心|聊聊|谈谈/.test(question);
+  if (!creative) return false;
+  if (!requiresEvidence(question) && !/型号|产品|设备|功能/.test(question)) return true;
+  const explicitFiction = /(?:讲|说|来|编).{0,20}(?:笑话|段子|(?:虚构|童话|小|趣味)?故事)/.test(question);
+  const asksProductFact = /(?:东信|浴霸|公司|产品|型号|设备).{0,12}(?:是什么|是谁|为什么|怎么样|怎么|能|会|支持|有没有|是否|多少|价格|功率|保修|介绍|解释|真实|真的|资料|功能)/.test(question)
+    || /(?:介绍|解释|告诉我).{0,12}(?:东信|浴霸|公司|产品|型号|设备)/.test(question)
+    || /(?:东信|公司|品牌).{0,12}(?:创业|品牌|历史|发展|故事)/.test(question);
+  return explicitFiction && !asksProductFact;
+}
 export function selectVoiceKnowledge(documents: KnowledgeDocument[], question: string, previousQuestions: string[] = [], model?: string, category?: KnowledgeCategory, limit = 3) {
+  if (isStandaloneChatRequest(question)) return { fastAnswer: null, blockedAnswer: null, context: '', hits: [] as KnowledgeHit[] };
   const published = documents.filter((document) => isApplicable(document, model) && (!category || document.category === category));
   let hits = rank(published, question, limit);
+  const parameterQuestion = /额定|功率|尺寸|电压|风量|噪声值|噪音值|防水等级|防护等级|温度范围|最大温度|最高温度|最低温度|支持.*(?:夜灯|蓝牙|恒温|净化)/.test(question);
   const followUp = /^(那|那么|这个|它|还有|然后|刚才|你说的)/.test(question.trim());
   if (!hits.length && followUp) {
     for (const previous of previousQuestions.slice(-3).reverse()) {
@@ -262,7 +275,6 @@ export function selectVoiceKnowledge(documents: KnowledgeDocument[], question: s
   }
   const exact = published.find((document) => [document.title, ...(document.questionVariants ?? [])].some((heading) => normalize(heading) === normalize(question)));
   const fastAnswer = exact && exact.content.length <= 600 ? exact.content.trim() : null;
-  const parameterQuestion = /额定|功率|尺寸|电压|风量|噪声值|噪音值|防水等级|防护等级|温度范围|最大温度|最高温度|最低温度|支持.*(?:夜灯|蓝牙|恒温|净化)/.test(question);
   const modelEvidence = hits.some((hit) => hit.scope === 'MODEL' && hit.score >= 55);
   const blocked = !fastAnswer && (isRestrictedQuestion(question) || (parameterQuestion && !modelEvidence)
     || (!hits.length && (requiresEvidence(question) || (followUp && previousQuestions.some(requiresEvidence)))));

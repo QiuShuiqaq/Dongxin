@@ -98,9 +98,12 @@ export async function listCommandsForDevice(deviceId: string): Promise<DeviceCom
 function extractStatePatch(payload: Record<string, unknown>): Partial<DeviceState> {
   return {
     isOnline: typeof payload.isOnline === 'boolean' ? payload.isOnline : undefined,
-    ambientTemperature: typeof payload.ambientTemperature === 'number' ? payload.ambientTemperature : undefined,
-    humidity: typeof payload.humidity === 'number' ? payload.humidity : undefined,
-    hasOccupancy: typeof payload.hasOccupancy === 'boolean' ? payload.hasOccupancy : undefined,
+    ambientTemperature: typeof payload.ambientTemperature === 'number' || payload.ambientTemperature === null
+      ? (payload.ambientTemperature as number | null) : undefined,
+    humidity: typeof payload.humidity === 'number' || payload.humidity === null
+      ? (payload.humidity as number | null) : undefined,
+    hasOccupancy: typeof payload.hasOccupancy === 'boolean' || payload.hasOccupancy === null
+      ? (payload.hasOccupancy as boolean | null) : undefined,
     voiceBroadcastEnabled: typeof payload.voiceBroadcastEnabled === 'boolean' ? payload.voiceBroadcastEnabled : undefined,
     faultCode: typeof payload.faultCode === 'string' || payload.faultCode === null ? (payload.faultCode as string | null) : undefined
   };

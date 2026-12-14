@@ -64,6 +64,7 @@ import {
 export { cloudStateToDeviceStatePatch } from '../runtime/deviceCloudState.js';
 
 const localEventReplay = new RequestReplay(2048, 1024 * 1024, 60_000);
+const proactiveEventReplay = new RequestReplay(4096, 2 * 1024 * 1024, 10 * 60_000);
 
 export interface DeviceAccessUsage {
   usedLlm: boolean;
@@ -218,22 +219,60 @@ export async function handleDeviceAccessEvent(requestBody: unknown) {
       return { accepted: true, controlRevision: revision, proactive: { shouldSpeak: false, replyText: '', needConfirm: false, suggestedActions: [] as DeviceAction[] } };
     });
   }
-  const proactive = await resolveProactiveResponse(body);
-  await recordDeviceEvent({
-    deviceId: body.deviceId,
-    type: mapAccessEventType(body.eventType),
-    payload: {
-      eventId: body.eventId ?? null,
-      eventType: body.eventType,
-      occurredAt: body.occurredAt ?? new Date().toISOString(),
-      ...body.payload
-    }
-  });
-
-  return {
-    accepted: true,
-    proactive
+  const processEvent = async () => {
+    const proactive = await resolveProactiveResponse(body);
+    await recordDeviceEvent({
+      deviceId: body.deviceId,
+      type: mapAccessEventType(body.eventType),
+      payload: {
+        eventId: body.eventId ?? null,
+        eventType: body.eventType,
+        occurredAt: body.occurredAt ?? new Date().toISOString(),
+        ...body.payload
+      }
+    });
+    return { accepted: true, proactive };
   };
+  if (!isProactiveEventType(body.eventType)) return processEvent();
+  if (!body.eventId) throw new ApiError(422, 'EVENT_ID_REQUIRED', '传感器事件缺少唯一编号');
+  assertProactiveEventPayload(body);
+  const fingerprint = createHash('sha256').update(JSON.stringify({
+    eventType: body.eventType, occurredAt: body.occurredAt ?? null, payload: body.payload,
+  })).digest('hex');
+  return proactiveEventReplay.run(JSON.stringify([body.deviceId, body.eventId]), fingerprint, processEvent);
+}
+
+function isProactiveEventType(eventType: DeviceAccessEventRequest['eventType']): boolean {
+  return eventType === 'OCCUPANCY_ENTER' || eventType === 'OCCUPANCY_LEAVE' ||
+    eventType === 'LOW_TEMPERATURE' || eventType === 'HIGH_HUMIDITY' || eventType === 'LONG_RUNNING';
+}
+
+function assertProactiveEventPayload(body: DeviceAccessEventRequest): void {
+  const occupied = body.payload.hasOccupancy;
+  if (body.eventType === 'OCCUPANCY_ENTER' && occupied !== true) {
+    throw new ApiError(422, 'INVALID_SENSOR_EVENT', '进入事件必须携带有效的有人状态');
+  }
+  if (body.eventType === 'OCCUPANCY_LEAVE' && occupied !== false) {
+    throw new ApiError(422, 'INVALID_SENSOR_EVENT', '离开事件必须携带有效的无人状态');
+  }
+  if (body.eventType === 'LOW_TEMPERATURE' || body.eventType === 'HIGH_HUMIDITY' || body.eventType === 'LONG_RUNNING') {
+    if (occupied !== true) throw new ApiError(422, 'INVALID_SENSOR_EVENT', '环境提醒必须有人在场');
+  }
+  if (body.eventType === 'LOW_TEMPERATURE' &&
+      (typeof body.payload.ambientTemperature !== 'number' || !Number.isFinite(body.payload.ambientTemperature) ||
+        body.payload.ambientTemperature > 18)) {
+    throw new ApiError(422, 'INVALID_SENSOR_EVENT', '低温事件缺少有效温度');
+  }
+  if (body.eventType === 'HIGH_HUMIDITY' &&
+      (typeof body.payload.humidity !== 'number' || !Number.isFinite(body.payload.humidity) ||
+        body.payload.humidity < 75 || body.payload.humidity > 100)) {
+    throw new ApiError(422, 'INVALID_SENSOR_EVENT', '高湿事件缺少有效湿度');
+  }
+  if (body.eventType === 'LONG_RUNNING' &&
+      (typeof body.payload.runningMinutes !== 'number' || !Number.isInteger(body.payload.runningMinutes) ||
+        body.payload.runningMinutes < 60)) {
+    throw new ApiError(422, 'INVALID_SENSOR_EVENT', '长时间运行事件缺少有效时长');
+  }
 }
 
 export async function handleDeviceAccessVoiceTurn(
@@ -282,7 +321,7 @@ async function executeDeviceAccessVoiceTurn(
   started: number,
 ): Promise<DeviceVoiceTurnData> {
   if (body.confirmToken) {
-    const response = await confirmPendingVoiceCommand(body.deviceId, body.sessionId, body.confirmToken);
+    const response = await confirmPendingVoiceCommand(body.deviceId, body.sessionId, body.confirmToken, body.text);
     if (recordProductionHistory) {
       await recordDeviceVoiceHistorySafely({
         sessionId: response.sessionId,
@@ -321,7 +360,7 @@ async function executeDeviceAccessVoiceTurn(
   if (resolved.aiResult.resultType === 'DEVICE_CONTROL' && revision !== getDeviceControlRevision(body.deviceId)) {
     throw new ApiError(409, 'STALE_VOICE_COMMAND', '设备状态已变化，本次语音控制已取消，请重新操作');
   }
-  const safetyResult = applySafetyRules(resolved.aiResult, await getDeviceState(body.deviceId));
+  const safetyResult = applySafetyRules(resolved.aiResult, await getDeviceState(body.deviceId), { inputText: body.text });
   const confirmToken = safetyResult.decision === 'NEEDS_CONFIRMATION' ? `confirm_${randomUUID()}` : null;
   const commandIntents = safetyResult.decision === 'APPROVED' ? safetyResult.commands
     : safetyResult.decision === 'NEEDS_CONFIRMATION' && resolved.aiResult.intent ? [resolved.aiResult.intent] : [];
@@ -398,6 +437,11 @@ async function executeDeviceAccessVoiceTurn(
       commandStatus: response.needConfirm ? 'NEEDS_CONFIRMATION' : actions.length ? 'QUEUED' : null,
       latencyMs: Math.round(performance.now() - started),
       costCny: resolved.usage.costCny,
+      costIncomplete: resolved.usage.usedLlm && resolved.usage.costCny === null,
+      ...(resolved.usage.costCny === null ? {} : {
+        costBreakdown: { asrCny: 0, llmCny: resolved.usage.costCny, ttsCny: 0 },
+      }),
+      stageRequests: { ASR: false, LLM: resolved.usage.usedLlm, TTS: false },
       error: null,
     });
   }
@@ -442,6 +486,8 @@ export async function pollDeviceAccessCommands(deviceId: string, limit: number) 
       .filter((command) => command.deviceId === deviceId)
       .filter((command) => command.status === 'QUEUED')
       .filter((command) => command.slots.delivery !== 'direct-response')
+      .filter((command) => command.slots.delivery !== 'operations')
+      .filter((command) => command.slots.delivery !== 'consumer')
       .filter((command) => isCommandCurrent(command))
       .slice(0, limit)
       .map(commandToPollingResponse)
@@ -536,6 +582,8 @@ async function hasPendingPollCommands(deviceId: string): Promise<boolean> {
       command.deviceId === deviceId &&
       command.status === 'QUEUED' &&
       command.slots.delivery !== 'direct-response' &&
+      command.slots.delivery !== 'operations' &&
+      command.slots.delivery !== 'consumer' &&
       isCommandCurrent(command)
   );
 }
@@ -730,7 +778,8 @@ function estimateProviderCost(provider: ModelProvider) {
 async function confirmPendingVoiceCommand(
   deviceId: string,
   sessionId: string | undefined,
-  confirmToken: string
+  confirmToken: string,
+  confirmationText: string
 ): Promise<DeviceVoiceTurnData> {
   const commands = await listDeviceCommands();
   const pending = commands.find(
@@ -752,12 +801,21 @@ async function confirmPendingVoiceCommand(
     };
   }
 
+  if (!/^(?:确认|确认执行|确定|是|是的|好|好的|可以|同意|执行|继续)$/.test(confirmationText.trim().replace(/[\s，。！？、,.!?]/g, ''))) {
+    await patchDeviceCommand(pending.id, { status: 'REJECTED', completedAt: new Date().toISOString() });
+    return {
+      sessionId: sessionId || randomUUID(),
+      replyText: '没有收到明确确认，已取消本次操作。',
+      needConfirm: false, confirmToken: null, source: 'confirm', actions: [], usage: emptyUsage(false),
+    };
+  }
+
   const revision = getDeviceControlRevision(deviceId);
   const currentState = await getDeviceState(deviceId);
   const safety = applySafetyRules({
     resultType: 'DEVICE_CONTROL', intent: pending.intent, confidence: 1,
     slots: pending.slots, requiresConfirm: false, speak: pending.speak ?? '',
-  }, currentState);
+  }, currentState, { confirmed: true });
   if (!isCommandRevisionCurrent(pending) || safety.decision !== 'APPROVED') {
     await patchDeviceCommand(pending.id, { status: 'REJECTED', completedAt: new Date().toISOString() });
     return {
@@ -781,7 +839,7 @@ async function confirmPendingVoiceCommand(
 
   return {
     sessionId: sessionId || randomUUID(),
-    replyText: pending.speak || '已确认执行。',
+    replyText: '已确认，正在执行。',
     needConfirm: false,
     confirmToken: null,
     source: 'confirm',

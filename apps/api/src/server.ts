@@ -13,6 +13,8 @@ import { startRuntimeMaintenance } from './runtime/maintenance.js';
 import { initializeUsage } from './runtime/usage.js';
 import { getRuntimeStatus } from './runtime/status.js';
 import { assertPilotDeviceLimit } from './runtime/pilotLimits.js';
+import { setConsumerPool } from './repositories/consumer.repository.js';
+import { assertConsumerConfiguration, authenticateConsumerRequest, consumerApiEnabled } from './services/consumerAuth.service.js';
 import { listDeviceProfiles } from './repositories/system.repository.js';
 import { assertVoiceHistoryConfiguration, setVoiceHistoryPool, voiceHistoryBackend } from './repositories/voiceHistory.repository.js';
 import { setProductionVoiceHistoryPool } from './repositories/productionVoiceHistory.repository.js';
@@ -30,6 +32,7 @@ export async function createServer() {
     assertPilotDeviceLimit(await listDeviceProfiles());
   }
   assertOperationsAuthConfiguration();
+  assertConsumerConfiguration();
   assertDeviceAuthConfiguration();
   assertVoiceHistoryConfiguration();
   if (process.env.NODE_ENV === 'production' && process.env.MQTT_ENABLED !== 'false' &&
@@ -49,8 +52,16 @@ export async function createServer() {
   });
 
   server.addHook('onRequest', async (request) => {
-    if (process.env.NODE_ENV === 'production' && request.url.split('?', 1)[0].startsWith('/api/development/')) {
+    const path = request.url.split('?', 1)[0];
+    if (process.env.NODE_ENV === 'production' && path.startsWith('/api/development/')) {
       throw new ApiError(404, 'NOT_FOUND', '接口不存在');
+    }
+    if (path.startsWith('/api/consumer/v1/')) {
+      if (!consumerApiEnabled()) throw new ApiError(404, 'NOT_FOUND', '接口不存在');
+      if (request.method !== 'OPTIONS' && path !== '/api/consumer/v1/auth/wechat' && path !== '/api/consumer/v1/auth/dev') {
+        await authenticateConsumerRequest(request.headers.authorization);
+      }
+      return;
     }
     if (isPublicApiRequest(request.method, request.url)) return;
     const user = authenticateOperationsRequest(request.headers.authorization);
@@ -78,17 +89,23 @@ export async function createServer() {
   let stopMaintenance: (() => Promise<void>) | undefined;
   let credentialPool: Pool | null = null;
   server.addHook('onReady', async () => {
-    if (deviceCredentialBackend() === 'postgres' || voiceHistoryBackend() === 'postgres') {
+    if (deviceCredentialBackend() === 'postgres' || voiceHistoryBackend() === 'postgres' || consumerApiEnabled()) {
       credentialPool = createPostgresPool();
       try {
         await credentialPool.query('SELECT 1');
-        await assertMigrationsApplied(credentialPool, await loadMigrations());
+        await assertMigrationsApplied(credentialPool, await loadMigrations(), {
+          optionalVersions: consumerApiEnabled() ? [] : [
+            '004_consumer_households', '005_consumer_ai_usage',
+          ],
+        });
+        if (consumerApiEnabled()) setConsumerPool(credentialPool);
         if (deviceCredentialBackend() === 'postgres') setDeviceCredentialPool(credentialPool);
         if (voiceHistoryBackend() === 'postgres') {
           setVoiceHistoryPool(credentialPool);
           setProductionVoiceHistoryPool(credentialPool);
         }
       } catch (error) {
+        setConsumerPool(null);
         await credentialPool.end();
         credentialPool = null;
         throw error;
@@ -102,6 +119,7 @@ export async function createServer() {
     await stopMaintenance?.();
     await stopMqttGateway();
     setDeviceCredentialPool(null);
+    setConsumerPool(null);
     setVoiceHistoryPool(null);
     setProductionVoiceHistoryPool(null);
     await credentialPool?.end();

@@ -148,6 +148,10 @@ export function getMqttGatewayStatus() {
   };
 }
 
+export async function publishDeviceDisconnectRequest(deviceId: string, requestId: string): Promise<void> {
+  await publish('dongxin/v1/admin/disconnect', JSON.stringify({ deviceId, requestId }), 1);
+}
+
 export async function publishQueuedDeviceCommand(command: DeviceCommandRecord, generation = inboundSession.getStore() ?? gatewaySession): Promise<boolean> {
   assertWorkActive();
   if (!isCommandCurrent(command)) {
@@ -336,6 +340,9 @@ async function dispatchUpstreamMessage(deviceId: string, messageType: string, da
     case 'voice-test':
       await (await import('./voiceTest.service.js')).handleVoiceTestDeviceStatus(body);
       return;
+    case 'voice-diagnostic':
+      await (await import('./deviceVoiceDiagnostics.service.js')).handleDeviceVoiceDiagnostic(body);
+      return;
     case 'audio-test':
       await (await import('./voiceModuleTest.service.js')).handleAudioTestDeviceStatus(body);
       return;
@@ -360,6 +367,8 @@ async function publishPendingCommands(
     (command) =>
       command.status === 'QUEUED' &&
       command.slots.delivery !== 'direct-response' &&
+      command.slots.delivery !== 'operations' &&
+      command.slots.delivery !== 'consumer' &&
       (!deviceId || command.deviceId === deviceId)
   );
   for (const command of pending) {

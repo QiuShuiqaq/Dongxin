@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { ApiError } from "../http/apiError.js";
-import { convertWavToPcm16Mono } from "./deviceAudioAsset.service.js";
+import { convertWavToPcm16Mono, DEVICE_REPLY_PCM_GAIN } from "./deviceAudioAsset.service.js";
 import { getDevice } from "./deviceRegistry.service.js";
 import { publishAudioTestControl } from "./mqttGateway.service.js";
 import { synthesizeSpeech } from "./speech.service.js";
@@ -151,7 +151,7 @@ export async function testTts(
     const pcm = convertWavToPcm16Mono(
       Buffer.from(result.audioBase64, "base64"),
       16000,
-      0.28,
+      DEVICE_REPLY_PCM_GAIN,
     );
     const now = new Date().toISOString();
     const record: AudioTestRecord = {

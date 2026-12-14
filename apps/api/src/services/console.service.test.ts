@@ -12,6 +12,8 @@ const devices: DeviceProfile[] = [
     protocol: 'MQTT', status: 'ONLINE', createdAt: updatedAt, updatedAt },
   { id: 'SIM-001', name: 'Simulator', model: 'DX-AI-BATH-01',
     protocol: 'SIMULATOR', status: 'ONLINE', createdAt: updatedAt, updatedAt },
+  { id: 'DX-SIM-CLOUD-001', name: 'Cloud simulator', model: 'DX-CLOUD-SIMULATOR',
+    protocol: 'MQTT', status: 'OFFLINE', createdAt: updatedAt, updatedAt },
 ];
 let presence: DevicePresence | undefined;
 const events: DeviceEvent[] = [];
@@ -53,6 +55,7 @@ test('operations overview counts the physical pilot but hides local dev and simu
   assert.deepEqual(overview.devices.map((device) => device.id), ['DX-PILOT-001']);
   assert.equal(overview.metrics.totalDevices, 1);
   assert.equal(overview.metrics.onlineDevices, 1);
+  assert.equal(overview.productionReadiness.pilotDeviceCount, 2);
   const ai = await getOperationsConsoleData('ai');
   assert.deepEqual(ai.devices.map((device) => device.id), ['DX-PILOT-001']);
 });
@@ -61,6 +64,19 @@ test('operations device page includes the physical pilot in search results', asy
   const page = await getOperationsDevicePage({ page: 1, pageSize: 20, search: 'LICHUANG' });
   assert.equal(page.total, 1);
   assert.deepEqual(page.items.map((device) => device.id), ['DX-PILOT-001']);
+});
+
+test('cloud simulator is read-only discoverable by exact ID without changing normal lists or counts', async () => {
+  const ordinary = await getOperationsDevicePage({ page: 1, pageSize: 20, search: '' });
+  assert.deepEqual(ordinary.items.map((device) => device.id), ['DX-PILOT-001']);
+  assert.equal((await getOperationsDevicePage({ page: 1, pageSize: 20, search: 'DX-SIM-CLOUD' })).total, 0);
+  assert.equal((await getOperationsDevicePage({ page: 1, pageSize: 20, search: 'CLOUD-SIMULATOR' })).total, 0);
+  const exact = await getOperationsDevicePage({ page: 1, pageSize: 20, search: ' dx-sim-cloud-001 ' });
+  assert.deepEqual(exact.items.map((device) => device.id), ['DX-SIM-CLOUD-001']);
+  assert.equal((await getOperationsDevicePage({ page: 1, pageSize: 20, search: 'DX-SIM-CLOUD-001', status: 'ONLINE' })).total, 0);
+  assert.equal((await getOperationsDeviceDetail('DX-SIM-CLOUD-001')).device.model, 'DX-CLOUD-SIMULATOR');
+  await assert.rejects(updateOperationsDeviceProfile('DX-SIM-CLOUD-001', { name: 'Changed' }, 'admin'), { code: 'DEVICE_NOT_FOUND' });
+  assert.equal((await getOperationsConsoleData('overview')).metrics.totalDevices, 1);
 });
 
 test('operations list, filters and counts share fresh presence across a gateway restart', async () => {

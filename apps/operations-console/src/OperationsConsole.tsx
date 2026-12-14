@@ -6,9 +6,12 @@ import {
   DatabaseOutlined,
   DesktopOutlined,
   ExperimentOutlined,
+  RightOutlined,
   LogoutOutlined,
   ReloadOutlined,
   SettingOutlined,
+  SoundOutlined,
+  UsbOutlined,
   UserOutlined,
 } from "@ant-design/icons";
 import type {
@@ -40,7 +43,12 @@ import type { FormEvent, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import KnowledgeWorkbench from './KnowledgeWorkbench';
 import AiServiceManagement from './AiServiceManagement';
+import OperationsAiValidation from './OperationsAiValidation';
+import OperationsVoiceValidation from './OperationsVoiceValidation';
 import OperationsVoiceHistory from './OperationsVoiceHistory';
+import OperationsDeviceConversationHistory from './OperationsDeviceConversationHistory';
+import OperationsDeviceSupport from './OperationsDeviceSupport';
+import OperationsFirmwareFlash from './OperationsFirmwareFlash';
 import RuntimeStatusPanel from './RuntimeStatusPanel';
 import {
   AuthenticationRequiredError,
@@ -60,7 +68,8 @@ import type {
 } from "./api";
 
 type Section =
-  "overview" | "devices" | "knowledge" | "ai" | "records" | "system";
+  "overview" | "devices" | "knowledge" | "ai" | "records" | "system"
+  | "voice-validation" | "batch-testing" | "firmware";
 
 const sectionMeta: Record<Section, { label: string; description: string }> = {
   overview: {
@@ -73,6 +82,9 @@ const sectionMeta: Record<Section, { label: string; description: string }> = {
   },
   knowledge: { label: "知识库", description: "维护产品、使用、故障和售后资料" },
   ai: { label: "AI 运营", description: "查看线上模型并管理主动沟通策略" },
+  "voice-validation": { label: "语音验证", description: "实板连续对话与逐轮结果" },
+  "batch-testing": { label: "批量测试", description: "文本、语音及模型回归任务" },
+  firmware: { label: "固件烧录", description: "通过当前电脑连接开发板烧录" },
   records: {
     label: "告警与日志",
     description: "查询设备故障、控制结果和系统记录",
@@ -113,6 +125,7 @@ export default function OperationsConsole() {
   const [authRequired, setAuthRequired] = useState(false);
   const [authUser, setAuthUser] = useState<OperationsUser | null>(null);
   const [section, setSection] = useState<Section>(() => readHash());
+  const [labDeviceId, setLabDeviceId] = useState('');
   const [knowledgeRefresh, setKnowledgeRefresh] = useState(0);
   const [noticesOpen, setNoticesOpen] = useState(false);
   const refreshId = useRef(0);
@@ -121,7 +134,8 @@ export default function OperationsConsole() {
     const id = ++refreshId.current;
     if (!silent) setLoading(true);
     try {
-      const result = await getOperationsConsole(section);
+      const consoleSection = ['voice-validation', 'batch-testing', 'firmware'].includes(section) ? 'ai' : section;
+      const result = await getOperationsConsole(consoleSection);
       if (id === refreshId.current) setData(result);
     } catch (error) {
       if (id !== refreshId.current) return;
@@ -155,7 +169,7 @@ export default function OperationsConsole() {
   useEffect(() => {
     if (authRequired || !authUser) return;
     void refresh();
-    if (section === 'knowledge' || section === 'ai') return;
+    if (['knowledge', 'ai', 'voice-validation', 'batch-testing', 'firmware'].includes(section)) return;
     const timer = window.setInterval(() => { if (!document.hidden) void refresh(true); }, 30_000);
     return () => window.clearInterval(timer);
   }, [authRequired, authUser, section]);
@@ -191,7 +205,7 @@ export default function OperationsConsole() {
           </div>
         </div>
         <nav aria-label="运营平台导航">
-          <NavGroup label="日常运营">
+          <NavGroup label="运营">
             <Nav
               active={section === "overview"}
               icon={<AppstoreOutlined />}
@@ -212,7 +226,7 @@ export default function OperationsConsole() {
               onClick={() => navigate("records")}
             />
           </NavGroup>
-          <NavGroup label="内容与服务">
+          <NavGroup label="服务配置">
             <Nav
               active={section === "knowledge"}
               icon={<DatabaseOutlined />}
@@ -226,19 +240,18 @@ export default function OperationsConsole() {
               onClick={() => navigate("ai")}
             />
           </NavGroup>
-          <NavGroup label="平台">
+          {authUser?.role === 'ADMIN' ? <NavGroup label="研发联调">
+            <Nav active={section === 'voice-validation'} icon={<SoundOutlined />} label="语音验证" onClick={() => navigate('voice-validation')} />
+            <Nav active={section === 'batch-testing'} icon={<ExperimentOutlined />} label="批量测试" onClick={() => navigate('batch-testing')} />
+            <Nav active={section === 'firmware'} icon={<UsbOutlined />} label="固件烧录" onClick={() => navigate('firmware')} />
+          </NavGroup> : null}
+          <NavGroup label="系统">
             <Nav
               active={section === "system"}
               icon={<SettingOutlined />}
               label="系统状态"
               onClick={() => navigate("system")}
             />
-            {authUser?.role === 'ADMIN' ? <Nav
-              active={false}
-              icon={<ExperimentOutlined />}
-              label="研发工作台"
-              onClick={() => { window.location.assign('/lab.html'); }}
-            /> : null}
           </NavGroup>
         </nav>
         <div className="ops-user">
@@ -296,7 +309,10 @@ export default function OperationsConsole() {
             <Overview data={data} onNavigate={navigate} />
           ) : null}
           {data && section === "devices" ? (
-            <Devices refreshKey={knowledgeRefresh} canManage={authUser?.role === 'ADMIN'} />
+            <Devices refreshKey={knowledgeRefresh} canManage={authUser?.role === 'ADMIN'} onOpenFlash={(deviceId) => {
+              setLabDeviceId(deviceId);
+              navigate('firmware');
+            }} />
           ) : null}
           {data && section === "knowledge" ? (
             <KnowledgeWorkbench user={authUser} refreshKey={knowledgeRefresh} />
@@ -304,6 +320,17 @@ export default function OperationsConsole() {
           {data && section === "ai" ? (
             <AiOperations data={data} canManage={authUser?.role === 'ADMIN'} onChanged={() => refresh(true)} />
           ) : null}
+          {data && section === 'voice-validation' && authUser?.role === 'ADMIN' ?
+            <OperationsVoiceValidation devices={data.devices} canManage onOpenFlash={(deviceId) => {
+              setLabDeviceId(deviceId);
+              navigate('firmware');
+            }} /> : null}
+          {data && section === 'batch-testing' && authUser?.role === 'ADMIN' ?
+            <OperationsAiValidation providers={data.providers} devices={data.devices} canManage /> : null}
+          {data && section === 'firmware' && authUser?.role === 'ADMIN' ?
+            <FirmwareWorkspace devices={data.devices} selectedDeviceId={labDeviceId} onSelectDevice={setLabDeviceId} /> : null}
+          {data && ['voice-validation', 'batch-testing', 'firmware'].includes(section) && authUser?.role !== 'ADMIN' ?
+            <Empty description="当前账号无研发联调权限" /> : null}
           {data && section === "records" ? <Records data={data} /> : null}
           {data && section === "system" ? <SystemPage data={data} /> : null}
         </div>
@@ -460,8 +487,10 @@ function Overview({
   );
 }
 
-function Devices({ refreshKey, canManage }: { refreshKey: number; canManage: boolean }) {
+function Devices({ refreshKey, canManage, onOpenFlash }: { refreshKey: number; canManage: boolean; onOpenFlash: (deviceId: string) => void }) {
+  const cloudSimulatorId = 'DX-SIM-CLOUD-001';
   const { message } = App.useApp();
+  const [detailView, setDetailView] = useState<'profile' | 'conversation' | 'diagnostics' | 'usage' | 'flash'>('profile');
   const [filter, setFilter] = useState<string>();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -475,16 +504,15 @@ function Devices({ refreshKey, canManage }: { refreshKey: number; canManage: boo
   const [draftNotes, setDraftNotes] = useState('');
   const [reloadToken, setReloadToken] = useState(0);
   const [result, setResult] = useState<{ items: DeviceProfile[]; total: number }>({ items: [], total: 0 });
+  const isCloudSimulator = selectedId === cloudSimulatorId;
+  const activeDetailView = isCloudSimulator ? 'profile' : detailView;
   useEffect(() => {
     let active = true;
     const load = async () => {
       setLoading(true);
       try {
         const value = await getOperationsDevicePage({ page: String(page), pageSize: '20', search, ...(filter ? { status: filter } : {}) });
-        if (active) {
-          setResult(value);
-          setSelectedId((previous) => value.items.some((item) => item.id === previous) ? previous : value.items[0]?.id ?? null);
-        }
+        if (active) setResult(value);
       }
       catch (error) { if (active) message.error(error instanceof Error ? error.message : String(error)); }
       finally { if (active) setLoading(false); }
@@ -522,13 +550,27 @@ function Devices({ refreshKey, canManage }: { refreshKey: number; canManage: boo
     finally { setSaving(false); }
   }
 
+  function openDevice(deviceId: string) {
+    setDetail(null);
+    setDetailView('profile');
+    setEditing(false);
+    setSelectedId(deviceId);
+  }
+
+  function closeDevice() {
+    setSelectedId(null);
+    setDetail(null);
+    setEditing(false);
+  }
+
   return (
     <div className="ops-stack">
-      <div className="list-toolbar">
-        <div>
-          <strong>{result.total}</strong>
-          <span>台设备</span>
+      <section className="ops-device-list-shell" aria-label="设备列表">
+        <div className="ops-device-list-heading">
+          <h2>设备列表</h2>
+          <span>共 {result.total} 台</span>
         </div>
+      <div className="list-toolbar">
         <Input.Search aria-label="搜索设备" placeholder="搜索设备编号、名称、型号或固件" allowClear style={{ maxWidth: 420 }} value={search}
           onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
         <Select
@@ -545,16 +587,13 @@ function Devices({ refreshKey, canManage }: { refreshKey: number; canManage: boo
           ]}
         />
       </div>
-      <div className="ops-device-layout">
-      <section className="ops-panel ops-device-list">
         <Table
           rowKey="id"
-          scroll={{ x: 560 }}
+          scroll={{ x: 720 }}
           dataSource={result.items}
           loading={loading}
           pagination={{ current: page, pageSize: 20, total: result.total, showSizeChanger: false, onChange: setPage }}
-          locale={{ emptyText: "暂无已接入设备" }}
-          rowClassName={(row) => row.id === selectedId ? 'ops-device-selected' : ''}
+          locale={{ emptyText: search || filter ? '没有符合条件的设备' : '暂无已接入设备' }}
           columns={[
             {
               title: "设备",
@@ -563,7 +602,8 @@ function Devices({ refreshKey, canManage }: { refreshKey: number; canManage: boo
                 <div className="device-name">
                   <span className={`device-dot ${row.status.toLowerCase()}`} />
                   <div>
-                    <Button type="link" className="ops-device-name-button" onClick={() => { setSelectedId(row.id); setEditing(false); }}>{row.name}</Button>
+                    <button className="ops-device-name-button" type="button" onClick={() => openDevice(row.id)}>{row.name}</button>
+                    {row.id === cloudSimulatorId ? <Tag color="blue">模拟设备</Tag> : null}
                     <code>{row.id}</code>
                   </div>
                 </div>
@@ -575,19 +615,39 @@ function Devices({ refreshKey, canManage }: { refreshKey: number; canManage: boo
               width: 100,
               render: (value: string) => <DeviceStatus status={value} />,
             },
-            { title: "型号", dataIndex: "model", width: 180, ellipsis: true },
+            { title: "型号", dataIndex: "model", width: 230, ellipsis: true },
+            { title: "固件", dataIndex: "firmwareVersion", width: 120, ellipsis: true,
+              render: (value: string | null) => value || '未上报' },
+            { title: "", key: "open", width: 90, align: 'right',
+              render: (_: unknown, row: DeviceProfile) => <Button type="link" className="ops-device-open" onClick={() => openDevice(row.id)}>
+                查看 <RightOutlined />
+              </Button> },
           ]}
         />
       </section>
-      <section className="ops-panel ops-device-detail" aria-label="设备详情">
-        {!selectedId ? <Empty description="选择设备查看详情" /> : detailLoading && !detail ? <Skeleton active paragraph={{ rows: 7 }} /> : detail ? <>
-          <div className="panel-title">
-            <h2>{detail.device.name}</h2>
-            {canManage && !editing ? <Button size="small" onClick={() => {
+      <Drawer
+        className="ops-device-drawer"
+        title={<div className="ops-device-drawer-title"><span>设备详情</span><strong>{detail?.device.id === selectedId ? detail.device.name : selectedId}</strong></div>}
+        open={Boolean(selectedId)}
+        onClose={closeDevice}
+        size="min(780px, 100vw)"
+      >
+        {selectedId && canManage && !isCloudSimulator ? <div className="ops-device-tabs"><Segmented className="ops-device-view" aria-label="设备信息视图" value={detailView} onChange={setDetailView} options={[
+          { label: '概况', value: 'profile' }, { label: '对话记录', value: 'conversation' }, { label: '设备联调', value: 'diagnostics' }, { label: 'AI 费用', value: 'usage' }, { label: '固件烧录', value: 'flash' },
+        ]} /></div> : null}
+        <div className="ops-device-detail" aria-label="设备详情内容">
+        {!selectedId ? null : activeDetailView === 'flash'
+          ? <div className="ops-device-block"><Button type="primary" icon={<UsbOutlined />} onClick={() => onOpenFlash(selectedId)}>打开固件烧录</Button></div> : activeDetailView === 'conversation'
+          ? <OperationsDeviceConversationHistory key={selectedId} deviceId={selectedId} refreshKey={refreshKey} /> : activeDetailView !== 'profile'
+          ? <OperationsDeviceSupport deviceId={selectedId} mode={activeDetailView} canManage={canManage} refreshKey={refreshKey} />
+          : detailLoading && !detail ? <Skeleton active paragraph={{ rows: 7 }} /> : detail ? <>
+          <div className="ops-device-summary">
+            <div><DeviceStatus status={detail.device.status} /><code>{detail.device.id}</code></div>
+            {isCloudSimulator ? <Tag color="blue">模拟设备 · 只读</Tag> : null}
+            {canManage && !isCloudSimulator && !editing ? <Button size="small" onClick={() => {
               setDraftName(detail.device.name); setDraftNotes(detail.device.notes ?? ''); setEditing(true);
             }}>编辑档案</Button> : null}
           </div>
-          <div className="ops-device-status-line"><DeviceStatus status={detail.device.status} /><span>连接状态以当前服务端收到的有效上报为准</span></div>
           {editing ? <div className="ops-device-edit">
             <label htmlFor="ops-device-name">设备名称</label>
             <Input id="ops-device-name" value={draftName} maxLength={80} onChange={(event) => setDraftName(event.target.value)} />
@@ -600,29 +660,50 @@ function Devices({ refreshKey, canManage }: { refreshKey: number; canManage: boo
             <div><dt>产品型号</dt><dd>{detail.device.model}</dd></div>
             <div><dt>固件版本</dt><dd>{detail.device.firmwareVersion || '未上报'}</dd></div>
             <div><dt>通信协议</dt><dd>{detail.device.protocol}</dd></div>
-            <div><dt>最近记录更新</dt><dd>{formatDate(detail.device.updatedAt)}</dd></div>
+            <div><dt>档案更新时间</dt><dd>{formatDate(detail.device.updatedAt)}</dd></div>
             <div><dt>备注</dt><dd>{detail.device.notes || '无'}</dd></div>
           </dl>}
           <div className="ops-device-block">
-            <h3>最近状态记录</h3>
-            {detail.lastReport ? <><time>{formatDate(detail.lastReport.createdAt)}</time>
-              <details><summary>查看记录内容</summary><pre>{JSON.stringify(detail.lastReport.payload, null, 2)}</pre></details></> : <p>暂无状态记录</p>}
-          </div>
-          <div className="ops-device-block">
-            <h3>最近事件</h3>
-            {detail.recentEvents.length ? <ul className="ops-device-timeline">{detail.recentEvents.slice(0, 8).map((event) =>
-              <li key={event.id}><span>{event.type}</span><time>{formatDate(event.createdAt)}</time></li>)}</ul> : <p>暂无事件</p>}
-          </div>
-          <div className="ops-device-block">
-            <h3>最近命令</h3>
-            {detail.recentCommands.length ? <ul className="ops-device-timeline">{detail.recentCommands.slice(0, 8).map((command) =>
-              <li key={command.id}><span>{command.intent}</span><ResultTag value={command.status} /><time>{formatDate(command.createdAt)}</time></li>)}</ul> : <p>暂无命令</p>}
+            <h3>最近活动</h3>
+            {detail.lastReport || detail.recentEvents.length || detail.recentCommands.length ? <>
+              {detail.lastReport ? <details className="ops-device-report"><summary>最近上报 · {formatDate(detail.lastReport.createdAt)}</summary>
+                <pre>{JSON.stringify(detail.lastReport.payload, null, 2)}</pre></details> : null}
+              {detail.recentEvents.length || detail.recentCommands.length ? <ul className="ops-device-timeline">
+                {detail.recentEvents.slice(0, 5).map((event) => <li key={event.id}><span>事件 · {event.type}</span><time>{formatDate(event.createdAt)}</time></li>)}
+                {detail.recentCommands.slice(0, 5).map((command) => <li key={command.id}><span>命令 · {command.intent}</span><ResultTag value={command.status} /><time>{formatDate(command.createdAt)}</time></li>)}
+              </ul> : null}
+            </> : <p>暂无上报或操作记录</p>}
           </div>
         </> : <Empty description="设备详情暂不可用" />}
-      </section>
-      </div>
+        </div>
+      </Drawer>
     </div>
   );
+}
+
+function FirmwareWorkspace({ devices, selectedDeviceId, onSelectDevice }: {
+  devices: DeviceProfile[];
+  selectedDeviceId: string;
+  onSelectDevice: (deviceId: string) => void;
+}) {
+  const available = devices.filter((device) => device.id !== 'DX-SIM-CLOUD-001');
+  const device = available.find((item) => item.id === selectedDeviceId);
+  return <div className="ops-stack">
+    <div className="ops-workbar ops-firmware-selector">
+      <label htmlFor="ops-flash-device">选择设备</label>
+      <Select
+        id="ops-flash-device"
+        aria-label="选择固件烧录设备"
+        value={device?.id}
+        placeholder="先选择当前电脑连接的设备"
+        onChange={onSelectDevice}
+        options={available.map((item) => ({ value: item.id, label: `${item.name} · ${item.id}` }))}
+      />
+      {device ? <Tag color={device.status === 'ONLINE' ? 'green' : 'default'}>{device.status === 'ONLINE' ? '在线' : '未在线'}</Tag> : null}
+    </div>
+    {device ? <OperationsFirmwareFlash key={device.id} deviceId={device.id} /> :
+      <Empty description="选择设备后连接本机烧录助手" />}
+  </div>;
 }
 
 

@@ -29,6 +29,13 @@ test('migration catalog contains the production core tables and no duplicate num
   assert.match(catalog[1]!.sql, /\(device_id, event_id\)/);
   assert.equal(catalog[2]?.version, '003_command_access_indexes');
   assert.match(catalog[2]!.sql, /CREATE INDEX device_commands_delivery_idx/);
+  assert.equal(catalog[3]?.version, '004_consumer_households');
+  assert.match(catalog[3]!.sql, /CREATE TABLE dongxin\.consumer_memberships/);
+  assert.match(catalog[3]!.sql, /CREATE UNIQUE INDEX consumer_one_owner_per_device/);
+  assert.equal(catalog[4]?.version, '005_consumer_ai_usage');
+  assert.match(catalog[4]!.sql, /PRIMARY KEY \(user_id, usage_date\)/);
+  assert.match(catalog[4]!.sql, /PRIMARY KEY \(device_id, usage_date\)/);
+  assert.match(catalog[4]!.sql, /CREATE UNIQUE INDEX consumer_claim_codes_hash_idx/);
 });
 
 test('migration application is transactional and idempotent', async () => {
@@ -62,6 +69,25 @@ test('startup verifies the complete migration catalog without modifying the sche
   await assertMigrationsApplied(pool, [migration]);
   assert.equal(calls.length, 2);
   assert.ok(calls.every((sql) => sql.startsWith('SELECT')));
+});
+
+test('disabled household feature can start before its additive migrations and after they are applied', async () => {
+  const household: Migration = { version: '004_consumer_households', sha256: 'b'.repeat(64), sql: 'CREATE TABLE household (id int)' };
+  const poolWith = (rows: Array<{ version: string; sha256: string }>) => ({
+    query: async (sql: string) => ({ rows: sql.startsWith('SELECT to_regclass')
+      ? [{ relation: 'dongxin.schema_migrations' }] : rows }),
+  }) as unknown as Pool;
+  const core = { version: migration.version, sha256: migration.sha256 };
+  const newer = { version: household.version, sha256: household.sha256 };
+  await assertMigrationsApplied(poolWith([core]), [migration, household], {
+    optionalVersions: [household.version],
+  });
+  await assertMigrationsApplied(poolWith([core, newer]), [migration, household], {
+    optionalVersions: [household.version],
+  });
+  await assert.rejects(assertMigrationsApplied(poolWith([core]), [migration, household]), /is missing/);
+  await assert.rejects(assertMigrationsApplied(poolWith([core, { ...newer, sha256: 'c'.repeat(64) }]),
+    [migration, household], { optionalVersions: [household.version] }), /checksum mismatch/);
 });
 
 test('startup fails closed for missing, unknown and changed migrations', async () => {

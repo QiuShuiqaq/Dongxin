@@ -45,7 +45,7 @@ replace('./conversation.service.js', {
   voiceConversations: { reset: (scope: Record<string, unknown>) => { resets.push(scope); } },
 });
 
-const { startVoiceTest, completeVoiceTest, stopVoiceTest, handleVoiceTestDeviceStatus } =
+const { startVoiceTest, completeVoiceTest, getVoiceTestSession, stopVoiceTest, handleVoiceTestDeviceStatus } =
   await import('./voiceTest.service.js');
 
 beforeEach(() => {
@@ -59,7 +59,7 @@ test('continuous test preserves each turn and ignores nonterminal device updates
   const started = await startVoiceTest({ deviceId: 'fixture', continuous: true, settings });
   assert.equal(started.continuous, true);
   assert.equal(published[0].action, 'start');
-  assert.deepEqual(resets, [{ deviceId: 'fixture', channel: 'pipeline' }]);
+  assert.deepEqual(resets, [], 'manual testing must not clear a live CI conversation');
 
   await completeVoiceTest(started.id, {
     sessionId: '00000000-0000-4000-8000-000000000011',
@@ -82,4 +82,23 @@ test('continuous test preserves each turn and ignores nonterminal device updates
   await handleVoiceTestDeviceStatus({ deviceId: 'fixture', testSessionId: started.id, status: 'CANCELLED' });
   assert.equal(sessions[0].status, 'CANCELLED');
   assert.equal(sessions[0].turns.length, 2);
+});
+
+test('voice test persists explicit control mode while retaining development default', async () => {
+  const observation = await startVoiceTest({ deviceId: 'fixture', allowDeviceControl: false });
+  assert.equal(observation.allowDeviceControl, false);
+  sessions.length = 0;
+  const development = await startVoiceTest({ deviceId: 'fixture' });
+  assert.equal(development.allowDeviceControl, true);
+});
+
+test('stale playback reports the missing device acknowledgment without blaming a serial port', async () => {
+  const started = await startVoiceTest({ deviceId: 'fixture', continuous: true });
+  sessions[0] = {
+    ...sessions[0], status: 'PLAYING', updatedAt: new Date(Date.now() - 91_000).toISOString(),
+  };
+  const expired = await getVoiceTestSession(started.id);
+  assert.equal(expired.status, 'FAILED');
+  assert.match(expired.message, /设备播放或后续状态回报/);
+  assert.doesNotMatch(expired.message, /串口/);
 });

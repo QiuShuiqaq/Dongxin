@@ -19,7 +19,12 @@ replace('../services/deviceAccess.service.js', {
 replace('../services/voicePipeline.service.js', {
   runVoicePipeline: async (body: Record<string, unknown>, options: Record<string, unknown>) => {
     pipelineCalls.push({ body, options });
-    return { transcript: '测试', replyText: '好的' };
+    return {
+      sessionId: 'e990d315-c949-45ca-a441-bd8e1f8c9557',
+      transcript: '测试', replyText: '好的', route: 'LLM', stages: [],
+      aiResult: { resultType: 'CHAT', intent: null },
+      safetyResult: { decision: 'NO_ACTION', reason: '' },
+    };
   },
 });
 replace('../services/voiceTest.service.js', {
@@ -29,6 +34,11 @@ replace('../services/voiceTest.service.js', {
   markVoiceTestProcessing: async () => ({ settings: {}, result: null }),
 });
 replace('../services/deviceAudioAsset.service.js', { getDeviceVoiceReplyPcm: () => Buffer.alloc(0) });
+replace('../services/companionConversation.service.js', {
+  beginDeviceConversationSpeech: () => () => undefined,
+  getDeviceCompanionStatus: () => ({}),
+  requestDeviceIdleFollowup: async () => ({}),
+});
 replace('../repositories/deviceVolume.repository.js', { getDeviceVolume: async () => 50 });
 replace('../services/conversation.service.js', { isConversationEnd: () => false });
 

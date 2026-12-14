@@ -11,14 +11,22 @@ import { zipSync, strToU8 } from 'fflate';
 await mkdir(resolve('.artifacts'), { recursive: true });
 const testData = await mkdtemp(resolve('.artifacts', 'knowledge-regression-'));
 process.env.DONGXIN_DATA_DIR = testData;
-// Start from the prior release with an operator-edited entry. Migration must
-// add new topics without overwriting the operator or re-adding them on restart.
+// Start from v4 with operator edits and a removed seed. New v5 IDs may be
+// appended, but migration must preserve all existing operator decisions.
 const seed = await import('../repositories/knowledgeSeed.js');
-await writeFile(resolve(testData, 'knowledge-seed-state.json'), JSON.stringify({ applied: true, curationVersion: 3 }));
-await writeFile(resolve(testData, 'knowledge-documents.json'), JSON.stringify(seed.initialKnowledgeDocuments.filter((item) => !item.id.startsWith('dx-topic-'))
-  .map((item) => item.id === 'dx-company-location' ? { ...item, content: '人工维护的公司地址测试记录。', updatedBy: 'operator-fixture' } : item)));
-await writeFile(resolve(testData, 'knowledge-sources.json'), JSON.stringify(seed.initialKnowledgeSources.map((source) =>
-  ['dx-company-publicity', 'dx-ip-list', 'dx-awards-list'].includes(source.id) ? { ...source, processingStatus: 'CATALOGUED', scope: 'REFERENCE' } : source)));
+const isV5Document = (id: string) => ['dx-company-extra-', 'dx-ip-public-', 'dx-award-public-'].some((prefix) => id.startsWith(prefix));
+const v5Documents = seed.initialKnowledgeDocuments.filter((item) => isV5Document(item.id));
+const archivedV5 = v5Documents[0] ? { ...v5Documents[0], status: 'ARCHIVED' as const, content: '人工停用的旧答案。', updatedBy: 'operator-fixture' } : null;
+const v4Documents = [
+  ...seed.initialKnowledgeDocuments.filter((item) => !isV5Document(item.id) && item.id !== 'dx-company-brand')
+    .map((item) => item.id === 'dx-company-location' ? { ...item, content: '人工维护的公司地址测试记录。', updatedBy: 'operator-fixture' } : item),
+  ...(archivedV5 ? [archivedV5] : []),
+];
+const v4Sources = seed.initialKnowledgeSources.filter((source) => !['dx-ip-public', 'dx-award-public'].includes(source.id))
+  .map((source) => source.id === 'dx-company-new' ? { ...source, note: '人工维护的来源备注。' } : source);
+await writeFile(resolve(testData, 'knowledge-seed-state.json'), JSON.stringify({ applied: true, curationVersion: 4 }));
+await writeFile(resolve(testData, 'knowledge-documents.json'), JSON.stringify(v4Documents));
+await writeFile(resolve(testData, 'knowledge-sources.json'), JSON.stringify(v4Sources));
 const service = await import('./knowledge.service.js');
 const repository = await import('../repositories/system.repository.js');
 const sourceService = await import('./knowledgeSource.service.js');
@@ -29,15 +37,35 @@ const draftInput = { title: '测试知识问题', content: '这是回归测试�
 const patch = (document: { id: string; version?: number }, action: string, values = {}) =>
   service.updateKnowledgeDocument(document.id, { action, expectedVersion: document.version ?? 1, ...values }, 'test-editor');
 
-test('curated seed is idempotent and excludes reference material from live answers', async () => {
+test('v5 curated seed appends only new IDs and preserves operator decisions', async () => {
   const first = await service.listKnowledgeDocuments();
-  assert.equal(first.filter((item) => item.status === 'PUBLISHED').length, 50);
-  assert.equal((await service.listKnowledgeDocuments()).length, first.length);
+  const newlyAdded = v5Documents.filter((item) => item.id !== archivedV5?.id);
+  assert.equal(first.length, v4Documents.length + newlyAdded.length);
+  assert.equal(first.filter((item) => item.status === 'PUBLISHED').length,
+    v4Documents.filter((item) => item.status === 'PUBLISHED').length + newlyAdded.filter((item) => item.status === 'PUBLISHED').length);
+  assert.deepEqual(first.filter((item) => isV5Document(item.id)).map((item) => item.id).sort(), v5Documents.map((item) => item.id).sort());
+  assert.equal(first.find((item) => item.id === 'dx-company-brand'), undefined, 'removed v4 entries must not return');
   assert.equal(first.find((item) => item.id === 'dx-company-location')?.content, '人工维护的公司地址测试记录。');
-  assert.equal(JSON.parse(await readFile(resolve(testData, 'knowledge-seed-state.json'), 'utf8')).curationVersion, 4);
-  assert.equal((await service.listKnowledgeSources()).find((source) => source.id === 'dx-ip-list')?.processingStatus, 'EXTRACTED');
-  assert.equal((await service.listKnowledgeSources()).find((source) => source.id === 'dx-ip-list')?.scope, 'REFERENCE');
+  if (archivedV5) {
+    assert.equal(first.find((item) => item.id === archivedV5.id)?.status, 'ARCHIVED');
+    assert.equal(first.find((item) => item.id === archivedV5.id)?.content, archivedV5.content);
+  }
+  const second = await service.listKnowledgeDocuments();
+  assert.deepEqual(second.map((item) => item.id), first.map((item) => item.id), 'repeated reads must not duplicate seed entries');
+  assert.equal(JSON.parse(await readFile(resolve(testData, 'knowledge-seed-state.json'), 'utf8')).curationVersion, 5);
+  const sources = await service.listKnowledgeSources();
+  assert.equal(sources.find((source) => source.id === 'dx-company-new')?.note, '人工维护的来源备注。');
+  for (const source of seed.initialKnowledgeSources.filter((item) => ['dx-ip-public', 'dx-award-public'].includes(item.id))) {
+    assert.deepEqual(sources.find((item) => item.id === source.id), source);
+  }
+  assert.equal(sources.find((source) => source.id === 'dx-ip-list')?.scope, 'REFERENCE');
   assert.equal((await service.getVoiceKnowledge('介绍一下东信')).fastAnswer, first.find((item) => item.id === 'dx-company-about')?.content);
+  assert.equal((await service.getVoiceKnowledge('东信为什么被称为军创企业？')).fastAnswer,
+    first.find((item) => item.id === 'dx-company-extra-veteran-founder')?.content);
+  assert.equal((await service.getVoiceKnowledge('东信有没有一种智能温控型浴霸专利？')).fastAnswer,
+    first.find((item) => item.id === 'dx-ip-public-temperature-control')?.content);
+  assert.equal(first.some((item) => item.status === 'PUBLISHED' && item.title.includes('智能型集成吊顶')), false,
+    'the register marks this older patent invalid');
   assert.equal((await service.getVoiceKnowledge('MJYB03YL 常见故障排查参考', [], 'MJYB03YL')).hits.length, 0);
 });
 

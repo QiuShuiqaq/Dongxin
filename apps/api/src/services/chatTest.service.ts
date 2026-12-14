@@ -31,7 +31,7 @@ export async function runChatTest(requestBody: unknown): Promise<ChatTestRespons
     inputText: body.inputText,
     deviceState: getCurrentDeviceState()
   });
-  const safetyResult = applySafetyRules(modelOutput.aiResult, getCurrentDeviceState());
+  const safetyResult = applySafetyRules(modelOutput.aiResult, getCurrentDeviceState(), { inputText: body.inputText });
   let deviceState = getCurrentDeviceState();
 
   if (body.applyToDevice && safetyResult.decision === 'APPROVED') {
