@@ -21,12 +21,12 @@ import {
   addAsrDatasetItem,
   listAsrDatasets,
 } from "./aiTesting.service.js";
-import { voiceConversations } from "./conversation.service.js";
 import { cancelVoiceTestWork } from '../runtime/voiceTestWork.js';
 
 const StartVoiceTestSchema = z
   .object({
     deviceId: z.string().min(1),
+    allowDeviceControl: z.boolean().default(true),
     mode: z
       .enum(["FULL_PIPELINE", "ASR_ONLY", "CI_WAKE_ONLINE_FALLBACK"])
       .default("FULL_PIPELINE"),
@@ -100,12 +100,9 @@ export async function startVoiceTest(requestBody: unknown): Promise<VoiceTestSes
     throw new ApiError(409, "VOICE_TEST_ALREADY_RUNNING", "该设备已有正在进行的语音测试");
   }
 
-  if (body.mode !== "ASR_ONLY") {
-    voiceConversations.reset({ deviceId: body.deviceId, channel: "pipeline" });
-  }
-
   const session = await createVoiceTestSessionRecord({
     deviceId: body.deviceId,
+    allowDeviceControl: body.allowDeviceControl,
     recordSeconds: body.settings.maxUtteranceSeconds,
     continuous: body.continuous && !body.asrDatasetId,
     settings: body.settings,
@@ -315,7 +312,9 @@ async function expireStaleSession(session: VoiceTestSession): Promise<VoiceTestS
     status: "FAILED",
     message: session.status === "COMMAND_SENT"
       ? "设备未响应开始命令，请确认固件版本和 MQTT 连接"
-      : "语音测试超时，请检查设备串口和 API 日志",
+      : session.status === "PLAYING"
+        ? "云端已生成回复，但未收到设备播放或后续状态回报；请检查 C3 网络和播放日志"
+        : "语音测试超时，未收到设备后续状态；请检查 C3 网络和 API 日志",
     completedAt: new Date().toISOString(),
   })) as VoiceTestSession;
 }

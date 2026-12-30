@@ -1,43 +1,41 @@
 {
   "pages": [
     "pages/home/index",
-    "pages/control/index",
     "pages/ai/index",
     "pages/help/index",
-    "pages/settings/index"
+    "pages/settings/index",
+    "pages/control/index",
+    "pages/onboarding/index",
+    "pages/family/index"
   ],
   "window": {
-    "navigationBarTitleText": "东信浴霸",
-    "navigationBarBackgroundColor": "#f6f8fb",
+    "navigationBarTitleText": "东信智能浴霸",
+    "navigationBarBackgroundColor": "#f4f7f5",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#f6f8fb",
+    "backgroundColor": "#f4f7f5",
     "backgroundTextStyle": "dark"
   },
   "tabBar": {
-    "color": "#6b7280",
-    "selectedColor": "#1366d6",
+    "color": "#66736f",
+    "selectedColor": "#19765c",
     "backgroundColor": "#ffffff",
     "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/home/index",
-        "text": "首页"
-      },
-      {
-        "pagePath": "pages/control/index",
-        "text": "控制"
+        "text": "设备"
       },
       {
         "pagePath": "pages/ai/index",
-        "text": "AI"
+        "text": "对话"
       },
       {
         "pagePath": "pages/help/index",
-        "text": "帮助"
+        "text": "服务"
       },
       {
         "pagePath": "pages/settings/index",
-        "text": "设置"
+        "text": "我的"
       }
     ]
   },

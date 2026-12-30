@@ -1,46 +1,44 @@
 <view class="page">
-  <view wx:if="{{error}}" class="section section-card">
-    <text>{{error}}</text>
-    <button class="ghost-btn mini-btn" bindtap="loadData">重试</button>
+  <text class="eyebrow">ACCOUNT &amp; HOME</text>
+  <text class="page-title">我的</text>
+
+  <view wx:if="{{loading}}" class="section-subtitle section">正在读取…</view>
+  <view wx:elif="{{error}}" class="section">
+    <view class="error-strip">{{error}}</view>
+    <button class="secondary-btn retry-btn" bindtap="loadData">重试</button>
   </view>
-  <view wx:if="{{settings}}" class="section section-card">
-    <view class="row-between">
-      <view>
-        <text class="section-title">主动沟通</text>
-        <text class="section-subtitle">{{modeText || '未设置'}}</text>
+  <block wx:else>
+    <view class="section account-line">
+      <view class="avatar">东</view>
+      <view class="account-main"><text class="account-name">{{displayName}}</text><text class="account-id">{{userId}}</text></view>
+      <button class="text-btn" bindtap="editName">修改称呼</button>
+    </view>
+
+    <view class="section">
+      <text class="section-title">设备与家庭</text>
+      <view class="settings-list">
+        <view class="list-row" bindtap="goOnboarding"><view class="list-main"><text class="list-label">设备配网与添加</text><text class="list-detail">{{device ? device.name || device.id : '尚未绑定设备'}}</text></view><text class="chevron">›</text></view>
+        <view wx:if="{{device}}" class="list-row" bindtap="goFamily"><view class="list-main"><text class="list-label">家庭成员</text><text class="list-detail">{{roleText}} · 管理共享</text></view><text class="chevron">›</text></view>
       </view>
-      <switch checked="{{settings.enabled}}" bindchange="toggleEnabled" color="#1366d6" />
     </view>
-  </view>
 
-  <view wx:if="{{settings}}" class="section section-card">
-    <text class="section-title">模式</text>
-    <radio-group bindchange="changeMode">
-      <label wx:for="{{modes}}" wx:key="value" class="mode-row">
-        <view>
-          <text class="mode-title">{{item.label}}</text>
-          <text class="mode-subtitle">{{item.value === 'PRACTICAL' ? '简短提醒' : item.value === 'RELAXED' ? '更轻松的话术' : '减少主动播报'}}</text>
-        </view>
-        <radio value="{{item.value}}" checked="{{settings.mode === item.value}}" color="#1366d6" />
-      </label>
-    </radio-group>
-  </view>
-
-  <view wx:if="{{settings}}" class="section section-card">
-    <view class="row-between">
-      <view>
-        <text class="section-title">安静时段</text>
-        <text class="section-subtitle">{{settings.quietHours.start}} - {{settings.quietHours.end}}</text>
+    <view wx:if="{{device &amp;&amp; settings}}" class="section">
+      <text class="section-title">主动沟通</text>
+      <view class="settings-list">
+        <view class="list-row"><view class="list-main"><text class="list-label">进入时问候</text><text class="list-detail">人在浴室时适度主动开口</text></view><switch checked="{{settings.enabled}}" disabled="{{!isOwner || saving}}" color="#19765c" bindchange="toggleEnabled" /></view>
+        <view wx:if="{{settings.enabled &amp;&amp; !settings.effectiveEnabled}}" class="notice-strip proactive-notice">这台设备的主动问候尚未在平台端启用。</view>
+        <view class="mode-control"><text class="list-label">表达方式</text><radio-group bindchange="changeMode"><view class="mode-options"><label wx:for="{{modes}}" wx:key="value" class="mode-option {{settings.mode === item.value ? 'selected' : ''}}"><radio value="{{item.value}}" checked="{{settings.mode === item.value}}" disabled="{{!isOwner || saving}}" color="#19765c" /><text>{{item.label}}</text></label></view></radio-group></view>
+        <view class="list-row"><view class="list-main"><text class="list-label">安静时段</text><text class="list-detail">{{settings.quietHours.start}} - {{settings.quietHours.end}}</text></view><switch checked="{{settings.quietHours.enabled}}" disabled="{{!isOwner || saving}}" color="#19765c" bindchange="toggleQuiet" /></view>
+        <view wx:if="{{isOwner &amp;&amp; settings.quietHours.enabled}}" class="quiet-row"><picker mode="time" value="{{settings.quietHours.start}}" bindchange="changeQuietStart"><view class="time-picker">开始 {{settings.quietHours.start}}</view></picker><picker mode="time" value="{{settings.quietHours.end}}" bindchange="changeQuietEnd"><view class="time-picker">结束 {{settings.quietHours.end}}</view></picker><button class="text-btn" disabled="{{saving}}" bindtap="saveQuietHours">保存</button></view>
       </view>
-      <switch checked="{{settings.quietHours.enabled}}" bindchange="changeQuietEnabled" color="#1366d6" />
+      <text wx:if="{{!isOwner}}" class="section-subtitle">主动沟通由设备主人设置。</text>
     </view>
-    <view class="divider"></view>
-    <view class="quiet-grid">
-      <input class="input" value="{{settings.quietHours.start}}" bindinput="changeQuietStart" />
-      <input class="input" value="{{settings.quietHours.end}}" bindinput="changeQuietEnd" />
-    </view>
-    <button class="primary-btn" bindtap="saveQuietHours">保存时段</button>
-  </view>
 
+    <view class="section">
+      <text class="section-title">隐私</text>
+      <view class="settings-list privacy-copy">
+        <text>家庭成员只共享设备状态与控制，不共享彼此的小程序 AI 对话；设备旁的语音记录不向家庭成员开放。</text>
+      </view>
+    </view>
+  </block>
 </view>
-

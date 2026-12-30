@@ -1,199 +1,43 @@
 page {
-  background: #f6f8fb;
-  color: #182235;
+  background: #f4f7f5;
+  color: #1d2a27;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 28rpx;
 }
 
-.page {
-  min-height: 100vh;
-  padding: 28rpx 28rpx 44rpx;
-  box-sizing: border-box;
-}
+.page { min-height: 100vh; box-sizing: border-box; padding: 28rpx 30rpx 56rpx; }
+.eyebrow { display: block; color: #60706b; font-size: 22rpx; font-weight: 600; }
+.page-title { display: block; color: #172521; font-size: 42rpx; font-weight: 700; line-height: 1.3; margin-top: 6rpx; }
+.section { margin: 34rpx 0 0; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 18rpx; }
+.section-title { display: block; color: #1d2a27; font-size: 30rpx; font-weight: 700; line-height: 1.35; }
+.section-subtitle { display: block; color: #677570; font-size: 23rpx; line-height: 1.5; margin-top: 8rpx; }
+.panel { background: #fff; border: 1rpx solid #e2e9e5; border-radius: 12rpx; box-sizing: border-box; padding: 26rpx; }
+.muted { color: #677570; }
+.danger-text { color: #a84f38; }
+.status-dot { display: inline-block; width: 14rpx; height: 14rpx; border-radius: 50%; background: #a6afa9; margin-right: 10rpx; }
+.status-dot.online { background: #25a27a; }
+.status-dot.fault { background: #df765b; }
 
-.section {
-  margin-bottom: 24rpx;
-}
+.primary-btn, .secondary-btn, .text-btn { box-sizing: border-box; border-radius: 10rpx; font-size: 27rpx; font-weight: 600; margin: 0; text-align: center; }
+.primary-btn { height: 86rpx; line-height: 86rpx; background: #19765c; color: #fff; }
+.secondary-btn { height: 78rpx; line-height: 78rpx; background: #eef5f1; color: #17654f; }
+.text-btn { display: inline-block; width: auto; height: 64rpx; line-height: 64rpx; background: transparent; color: #17654f; padding: 0 10rpx; }
+button[disabled] { opacity: 0.55; }
+.field-label { display: block; color: #4e5c57; font-size: 23rpx; margin-bottom: 10rpx; }
+.field { width: 100%; height: 84rpx; background: #fff; border: 1rpx solid #cddbd3; border-radius: 10rpx; box-sizing: border-box; color: #1d2a27; font-size: 27rpx; padding: 0 20rpx; }
 
-.section-card {
-  background: #ffffff;
-  border: 1rpx solid #e7ecf3;
-  border-radius: 8rpx;
-  padding: 24rpx;
-  box-sizing: border-box;
-  box-shadow: 0 8rpx 20rpx rgba(37, 52, 74, 0.05);
-}
-
-.section-title {
-  display: block;
-  color: #182235;
-  font-size: 32rpx;
-  font-weight: 700;
-  line-height: 1.35;
-}
-
-.section-subtitle {
-  display: block;
-  color: #6b7280;
-  font-size: 24rpx;
-  line-height: 1.45;
-  margin-top: 6rpx;
-}
-
-.row {
-  display: flex;
-  align-items: center;
-}
-
-.row-between {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.grid-2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18rpx;
-}
-
-.grid-3 {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16rpx;
-}
-
-.metric {
-  min-height: 132rpx;
-  border: 1rpx solid #edf1f6;
-  border-radius: 8rpx;
-  padding: 18rpx;
-  box-sizing: border-box;
-}
-
-.metric-label {
-  color: #6b7280;
-  font-size: 23rpx;
-}
-
-.metric-value {
-  display: block;
-  color: #182235;
-  font-size: 38rpx;
-  font-weight: 700;
-  line-height: 1.25;
-  margin-top: 10rpx;
-}
-
-.tag-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12rpx;
-}
-
-.tag {
-  border-radius: 999rpx;
-  background: #eef4ff;
-  color: #1366d6;
-  font-size: 22rpx;
-  line-height: 42rpx;
-  padding: 0 18rpx;
-}
-
-.tag-warn {
-  background: #fff4dc;
-  color: #a45d00;
-}
-
-.tag-ok {
-  background: #e7f7ef;
-  color: #1f7a4d;
-}
-
-.cmd-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16rpx;
-}
-
-.cmd-btn {
-  min-height: 132rpx;
-  background: #ffffff;
-  border: 1rpx solid #e4eaf2;
-  border-radius: 8rpx;
-  padding: 16rpx 10rpx;
-  box-sizing: border-box;
-  text-align: center;
-}
-
-.cmd-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 48rpx;
-  height: 48rpx;
-  border-radius: 8rpx;
-  background: #eef4ff;
-  color: #1366d6;
-  font-size: 24rpx;
-  font-weight: 700;
-}
-
-.cmd-text {
-  display: block;
-  color: #182235;
-  font-size: 24rpx;
-  line-height: 1.35;
-  margin-top: 12rpx;
-}
-
-.primary-btn {
-  height: 84rpx;
-  border-radius: 8rpx;
-  background: #1366d6;
-  color: #ffffff;
-  font-size: 28rpx;
-  line-height: 84rpx;
-}
-
-.ghost-btn {
-  height: 76rpx;
-  border-radius: 8rpx;
-  background: #eef4ff;
-  color: #1366d6;
-  font-size: 26rpx;
-  line-height: 76rpx;
-}
-
-.input {
-  min-height: 84rpx;
-  background: #ffffff;
-  border: 1rpx solid #dde5f0;
-  border-radius: 8rpx;
-  padding: 0 20rpx;
-  box-sizing: border-box;
-}
-
-.textarea {
-  min-height: 148rpx;
-  background: #ffffff;
-  border: 1rpx solid #dde5f0;
-  border-radius: 8rpx;
-  padding: 18rpx 20rpx;
-  box-sizing: border-box;
-}
-
-.divider {
-  height: 1rpx;
-  background: #edf1f6;
-  margin: 22rpx 0;
-}
-
-.muted {
-  color: #6b7280;
-}
-
-.strong {
-  font-weight: 700;
-}
-
+.empty-state { padding: 90rpx 16rpx 50rpx; text-align: center; }
+.empty-state .section-subtitle { margin: 18rpx auto 34rpx; max-width: 540rpx; }
+.error-strip, .notice-strip { border-left: 5rpx solid #df765b; background: #fff4f0; color: #8d4635; line-height: 1.5; padding: 18rpx 22rpx; font-size: 24rpx; }
+.notice-strip { border-left-color: #4e83a8; background: #eef5fa; color: #365c77; }
+.pill { display: inline-block; background: #e9f3ee; color: #17654f; border-radius: 7rpx; padding: 8rpx 14rpx; font-size: 22rpx; line-height: 1.3; }
+.pill.offline { background: #edf0ee; color: #65746d; }
+.pill.warning { background: #fff0e7; color: #ae6741; }
+.two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16rpx; }
+.list-row { display: flex; align-items: center; justify-content: space-between; min-height: 92rpx; gap: 18rpx; border-bottom: 1rpx solid #e8eeea; }
+.list-row:last-child { border-bottom: none; }
+.list-main { min-width: 0; flex: 1; }
+.list-label { display: block; font-size: 27rpx; font-weight: 600; }
+.list-detail { display: block; color: #697873; font-size: 23rpx; line-height: 1.4; margin-top: 5rpx; }
+.chevron { flex: none; color: #8a9892; font-size: 35rpx; }

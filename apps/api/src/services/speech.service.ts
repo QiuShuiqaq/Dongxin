@@ -7,6 +7,7 @@ import { findProviderForService, getDefaultProviderForService, listProviders } f
 import { runAiWork, currentWorkSignal } from '../runtime/workload.js';
 import { speechCache } from '../runtime/ttsCache.js';
 import { SingleFlight } from '../runtime/singleFlight.js';
+import { isSupportedTtsVoice } from './ttsVoiceCatalog.js';
 
 const pendingSpeech = new SingleFlight(32);
 
@@ -22,6 +23,7 @@ export interface SpeechResult {
   isEstimated: boolean;
   error: string | null;
   cacheHit?: boolean;
+  pricingUnavailable?: boolean;
 }
 
 type SpeechServiceType = "ASR" | "TTS";
@@ -125,6 +127,7 @@ async function executeTranscription(input: AsrInput): Promise<SpeechResult> {
       latencyMs: Math.round(performance.now() - started),
       costCny: await calculateSpeechCost("ASR", provider, config),
       isEstimated: true,
+      pricingUnavailable: providerPricingUnavailable("ASR", provider, config),
       error: null,
     };
   } catch (error) {
@@ -145,11 +148,9 @@ export async function synthesizeSpeech(input: TtsInput): Promise<SpeechResult> {
     ? resolveProviderConfig(provider, "TTS")
     : resolveLegacyConfig("TTS", "audio/mp3");
   const outputFormat = input.audioFormat || config.audioFormat || "mp3";
-  if (input.voice && (!provider?.baseUrl?.includes('dashscope.aliyuncs.com') ||
-      !provider.baseUrl.includes('/SpeechSynthesizer'))) {
-    return failedResult(started, provider, new Error('当前服务商未开放单次音色覆盖'), input.text);
-  }
-  if (input.voice) config.voice = input.voice;
+  // A device preference can outlive a provider switch; unsupported voices must
+  // not turn an otherwise valid reply into a failed TTS request.
+  if (input.voice && provider && isSupportedTtsVoice(provider, input.voice)) config.voice = input.voice;
 
   if (!config.url || (provider?.apiKeyEnv && !config.apiKey)) {
     return notConfiguredResult(
@@ -165,7 +166,7 @@ export async function synthesizeSpeech(input: TtsInput): Promise<SpeechResult> {
   const key = createHash('sha256').update(JSON.stringify({ providerId: provider?.id, config, outputFormat, text: input.text })).digest('hex');
   const cacheable = input.text.length <= 200;
   const cached = cacheable ? speechCache.get(key) : undefined;
-  if (cached) return { ...cached, latencyMs: Math.round(performance.now() - started), costCny: 0, cacheHit: true };
+  if (cached) return { ...cached, latencyMs: Math.round(performance.now() - started), costCny: 0, cacheHit: true, pricingUnavailable: false };
   // Only share independent requests. A cancellable voice turn must retain its
   // own signal and cannot cancel a different device's synthesis.
   const synthesize = () => runAiWork('TTS', () => executeSynthesis(input, provider, config, outputFormat));
@@ -223,6 +224,7 @@ async function executeSynthesis(input: TtsInput, provider: ModelProvider | null,
         response.payload,
       ),
       isEstimated: true,
+      pricingUnavailable: providerPricingUnavailable("TTS", provider, config),
       error: null,
     };
   } catch (error) {
@@ -676,6 +678,23 @@ async function calculateTtsCost(
   return settings.tts.packageCalls > 0
     ? settings.tts.packagePriceCny / settings.tts.packageCalls
     : 0;
+}
+
+function providerPricingUnavailable(
+  serviceType: SpeechServiceType,
+  provider: ModelProvider | null,
+  config: SpeechConfig,
+): boolean {
+  if (!provider) return false;
+  if (serviceType === "ASR") {
+    if (config.billingMode === "PER_REQUEST") return typeof config.pricePerRequestCny !== "number";
+    if (config.billingMode === "PER_MINUTE") return typeof config.pricePerMinuteCny !== "number" || typeof config.averageSecondsPerRequest !== "number";
+    if (config.billingMode === "PER_HOUR") return typeof config.pricePerHourCny !== "number" || typeof config.averageSecondsPerRequest !== "number";
+    return true;
+  }
+  return typeof config.pricePer10KCharsCny !== "number" &&
+    !(typeof config.packageCalls === "number" && config.packageCalls > 0 && typeof config.packagePriceCny === "number") &&
+    typeof config.pricePerRequestCny !== "number";
 }
 
 function readNumberPath(payload: unknown, path: string): number | null {

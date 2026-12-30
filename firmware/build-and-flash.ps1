@@ -9,7 +9,7 @@
 
 [CmdletBinding()]
 param(
-    [ValidateSet("menu", "c3-target", "build", "build-flash", "flash-monitor", "flash", "monitor", "fullclean", "s3-target", "s3-build", "lichuang-build", "lichuang-build-flash", "lichuang-flash-monitor", "lichuang-flash", "lichuang-monitor", "lichuang-cloud-build", "lichuang-cloud-build-flash", "lichuang-cloud-monitor", "lichuang-provision-build", "lichuang-provision-build-flash")]
+    [ValidateSet("menu", "c3-target", "build", "build-flash", "flash-monitor", "flash", "monitor", "fullclean", "s3-target", "s3-build", "lichuang-build", "lichuang-build-flash", "lichuang-flash-monitor", "lichuang-flash", "lichuang-monitor", "lichuang-cloud-build", "lichuang-cloud-build-flash", "lichuang-cloud-monitor", "lichuang-provision-build", "lichuang-provision-build-flash", "lichuang-cloud-diagnostic-build", "lichuang-cloud-diagnostic-build-flash", "lichuang-cloud-diagnostic-provision-build", "lichuang-cloud-diagnostic-provision-build-flash", "lichuang-cloud-diagnostic-ble-build")]
     [string]$Action = "menu",
     [string]$Port = ""
 )
@@ -117,8 +117,13 @@ if ($Action -eq "menu") {
     Write-Host " 17 = monitor cloud-pilot Lichuang board on COM5"
     Write-Host " 18 = build Lichuang Wi-Fi provisioning image (no flash)"
     Write-Host " 19 = build + flash Lichuang Wi-Fi provisioning image on COM5"
+    Write-Host " 20 = build cloud diagnostic-control image (no flash)"
+    Write-Host " 21 = build + flash cloud diagnostic-control image on COM5 (physical control enabled)" -ForegroundColor Yellow
+    Write-Host " 22 = build cloud voice + local Wi-Fi setup image (no flash)"
+    Write-Host " 23 = build + flash cloud voice + local Wi-Fi setup on COM5 (physical control enabled)" -ForegroundColor Yellow
+    Write-Host " 24 = build cloud voice + secure BLE Wi-Fi setup (no flash)"
     Write-Host ""
-    $choice = Read-Host "Enter 1-19"
+    $choice = Read-Host "Enter 1-23"
     Write-Host ""
 }
 else {
@@ -142,17 +147,25 @@ else {
         "lichuang-cloud-monitor" = "17"
         "lichuang-provision-build" = "18"
         "lichuang-provision-build-flash" = "19"
+        "lichuang-cloud-diagnostic-build" = "20"
+        "lichuang-cloud-diagnostic-build-flash" = "21"
+        "lichuang-cloud-diagnostic-provision-build" = "22"
+        "lichuang-cloud-diagnostic-provision-build-flash" = "23"
+        "lichuang-cloud-diagnostic-ble-build" = "24"
     }
     $choice = $actionChoices[$Action]
 }
-if ([string]::IsNullOrWhiteSpace($Port) -and $choice -in @("10", "11", "12", "14", "16", "17", "19")) {
+if ([string]::IsNullOrWhiteSpace($Port) -and $choice -in @("10", "11", "12", "14", "16", "17", "19", "21", "23")) {
     $ComPort = "COM5"
 }
 
-$isProvisioningBuild = $choice -in @("18", "19")
-$isCloudPilot = $choice -in @("15", "16", "17", "18", "19")
-$cloudBuildDir = if ($isProvisioningBuild) { "build-lichuang-provision" } else { "build-lichuang-cloud-pilot" }
-$cloudConfigDir = if ($isProvisioningBuild) { "build-lichuang-provision-config" } else { "build-lichuang-cloud-config" }
+$isBleBuild = $choice -eq "24"
+$isProvisioningBuild = $choice -in @("18", "19", "22", "23", "24")
+$isDiagnosticBuild = $choice -in @("20", "21", "22", "23", "24")
+$isUserProvisioningBuild = $choice -in @("22", "23", "24")
+$isCloudPilot = $choice -in @("15", "16", "17", "18", "19", "20", "21", "22", "23", "24")
+$cloudBuildDir = if ($isBleBuild) { "build-lichuang-cloud-ble" } elseif ($isUserProvisioningBuild) { "build-lichuang-cloud-provision" } elseif ($isProvisioningBuild) { "build-lichuang-provision" } elseif ($isDiagnosticBuild) { "build-lichuang-cloud-diagnostic" } else { "build-lichuang-cloud-pilot" }
+$cloudConfigDir = if ($isBleBuild) { "build-lichuang-cloud-ble-config" } elseif ($isUserProvisioningBuild) { "build-lichuang-cloud-provision-config" } elseif ($isProvisioningBuild) { "build-lichuang-provision-config" } elseif ($isDiagnosticBuild) { "build-lichuang-cloud-diagnostic-config" } else { "build-lichuang-cloud-config" }
 $cloudConfigFile = "$cloudConfigDir/sdkconfig"
 
 function Get-PrivateDefine {
@@ -227,21 +240,37 @@ function Assert-CloudPilotConfig {
         throw "Lichuang baseline must select the audio board and the TLS CA bundle"
     }
     $appConfig = Get-Content "main/app_config.h" -Raw -Encoding UTF8
-    $stageDefinition = '(?s)#if defined\(CONFIG_DX_CLOUD_PILOT\) && CONFIG_DX_CLOUD_PILOT\s*#define DX_STM32_CONTROL_STAGE 0\s*#elif DX_TARGET_BOARD == DX_BOARD_C3_LICHUANG_AUDIO\s*#define DX_STM32_CONTROL_STAGE 3'
-    $stageGuard = '(?s)#if defined\(CONFIG_DX_CLOUD_PILOT\) && CONFIG_DX_CLOUD_PILOT && DX_STM32_CONTROL_STAGE != 0\s*#error "Cloud pilot must keep STM32 control receive-only"'
-    if ($appConfig -notmatch $stageDefinition -or $appConfig -notmatch $stageGuard) {
-        throw "Cloud pilot preflight requires STM32 stage 0 and a compile-time receive-only guard"
+    $stageDefinitions = '(?s)#if defined\(CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL\).*?#define DX_STM32_CONTROL_STAGE 2\s*#elif defined\(CONFIG_DX_CLOUD_PILOT\) && CONFIG_DX_CLOUD_PILOT\s*#define DX_STM32_CONTROL_STAGE 0\s*#elif DX_TARGET_BOARD == DX_BOARD_C3_LICHUANG_AUDIO\s*#define DX_STM32_CONTROL_STAGE 3'
+    if ($appConfig -notmatch $stageDefinitions -or
+        $appConfig -notmatch '#error "Cloud pilot must keep STM32 control receive-only"' -or
+        $appConfig -notmatch '#error "Cloud diagnostic control must be limited to stage 2"') {
+        throw "Cloud pilot preflight requires the guarded stage 0 / diagnostic stage 2 configuration"
+    }
+    $commandSource = Get-Content "main/device_command.c" -Raw -Encoding UTF8
+    if ($commandSource -notmatch 'CLOUD_DIAGNOSTIC_ACTION_BLOCKED' -or
+        $commandSource -notmatch 'strcmp\(action\.code, "light"\)' -or
+        $commandSource -notmatch 'strcmp\(action\.code, "ventilation"\)') {
+        throw "Cloud diagnostic action allowlist is missing"
     }
     if (-not (Test-Path -LiteralPath $cloudConfigDir)) {
         New-Item -ItemType Directory -Path $cloudConfigDir | Out-Null
     }
+    $buildBaseline = if ($isBleBuild) {
+        $baseline -replace '(?m)^# CONFIG_BT_ENABLED is not set\r?$', "CONFIG_BT_ENABLED=y`nCONFIG_BT_NIMBLE_ENABLED=y`nCONFIG_BT_NIMBLE_MAX_CONNECTIONS=1"
+    } else { $baseline }
     $cloudConfig = [regex]::Replace(
-        $baseline,
-        '(?m)^(?:# CONFIG_DX_CLOUD_PILOT is not set|CONFIG_DX_CLOUD_PILOT=y|# CONFIG_DX_WIFI_PROVISIONING is not set|CONFIG_DX_WIFI_PROVISIONING=y)\r?\n',
+        $buildBaseline,
+        '(?m)^(?:# CONFIG_DX_CLOUD_PILOT is not set|CONFIG_DX_CLOUD_PILOT=y|# CONFIG_DX_WIFI_PROVISIONING is not set|CONFIG_DX_WIFI_PROVISIONING=y|# CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL is not set|CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL=y|# CONFIG_DX_WIFI_REQUIRE_USER_PROVISIONING is not set|CONFIG_DX_WIFI_REQUIRE_USER_PROVISIONING=y|# CONFIG_DX_BLE_PROVISIONING is not set|CONFIG_DX_BLE_PROVISIONING=y)\r?\n',
         ''
     ) + "`nCONFIG_DX_CLOUD_PILOT=y`n" +
         $(if ($isProvisioningBuild) { "CONFIG_DX_WIFI_PROVISIONING=y`n" }
-          else { "# CONFIG_DX_WIFI_PROVISIONING is not set`n" })
+          else { "# CONFIG_DX_WIFI_PROVISIONING is not set`n" }) +
+        $(if ($isDiagnosticBuild) { "CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL=y`n" }
+          else { "# CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL is not set`n" }) +
+        $(if ($isUserProvisioningBuild) { "CONFIG_DX_WIFI_REQUIRE_USER_PROVISIONING=y`n" }
+          else { "# CONFIG_DX_WIFI_REQUIRE_USER_PROVISIONING is not set`n" }) +
+        $(if ($isBleBuild) { "CONFIG_DX_BLE_PROVISIONING=y`n" }
+          else { "# CONFIG_DX_BLE_PROVISIONING is not set`n" })
     Set-Content -LiteralPath $cloudConfigFile -Value $cloudConfig -Encoding ASCII -NoNewline
     if ((Get-Content -LiteralPath $cloudConfigFile -Raw -Encoding ASCII) -notmatch
         '(?m)^CONFIG_DX_CLOUD_PILOT=y\s*$') {
@@ -252,7 +281,12 @@ function Assert-CloudPilotConfig {
         Write-Host "[OK] local Wi-Fi setup enabled; no preconfigured SSID required" -ForegroundColor Green
     }
     Write-Host "[OK] HTTPS target: $($gatewayUri.Host):443; MQTTS target: $($mqttUri.Host):$($mqttUri.Port)" -ForegroundColor Green
-    Write-Host "[OK] STM32 control stage: 0 (receive-only); build rejects any cloud control stage above 0" -ForegroundColor Green
+    if ($isDiagnosticBuild) {
+        Write-Host "[OK] STM32 control stage: 2; light, fan, ventilation, swing, heater/dry off and standby only" -ForegroundColor Yellow
+    }
+    else {
+        Write-Host "[OK] STM32 control stage: 0 (receive-only)" -ForegroundColor Green
+    }
     Write-Host "[OK] device secrets and Wi-Fi password are not displayed" -ForegroundColor Green
 }
 
@@ -274,7 +308,23 @@ function Assert-CloudBuildOutput {
     if ($isProvisioningBuild -and $generatedConfig -notmatch '(?m)^#define CONFIG_DX_WIFI_PROVISIONING 1\r?$') {
         throw "Wi-Fi provisioning build is missing CONFIG_DX_WIFI_PROVISIONING"
     }
-    Write-Host "[OK] compiled cloud image: TLS CA bundle enabled; STM32 control stage 0 (receive-only)" -ForegroundColor Green
+    if ($isBleBuild) {
+        foreach ($flag in @("CONFIG_BT_ENABLED", "CONFIG_BT_NIMBLE_ENABLED", "CONFIG_DX_BLE_PROVISIONING")) {
+            if ($generatedConfig -notmatch ("(?m)^#define " + $flag + " 1\r?$")) {
+                throw "BLE build is missing required flag $flag"
+            }
+        }
+    }
+    $userProvisioningFlag = '(?m)^#define CONFIG_DX_WIFI_REQUIRE_USER_PROVISIONING 1\r?$'
+    if ($isUserProvisioningBuild -ne ($generatedConfig -match $userProvisioningFlag)) {
+        throw "User Wi-Fi provisioning flag does not match the selected image"
+    }
+    $diagnosticFlag = '(?m)^#define CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL 1\r?$'
+    if ($isDiagnosticBuild -ne ($generatedConfig -match $diagnosticFlag)) {
+        throw "Cloud diagnostic-control flag does not match the selected image"
+    }
+    $stageDescription = if ($isDiagnosticBuild) { "stage 2 (diagnostic allowlist)" } else { "stage 0 (receive-only)" }
+    Write-Host "[OK] compiled cloud image: TLS CA bundle enabled; STM32 control $stageDescription" -ForegroundColor Green
 }
 
 if ($isCloudPilot) {
@@ -292,7 +342,7 @@ function Invoke-Idf {
     }
 }
 
-if ($choice -in @("3", "4", "5", "10", "11", "12", "13", "14", "16", "17", "19")) {
+if ($choice -in @("3", "4", "5", "10", "11", "12", "13", "14", "16", "17", "19", "21", "23")) {
     $availablePorts = @([System.IO.Ports.SerialPort]::GetPortNames())
     if ($availablePorts -notcontains $ComPort) {
         Write-Host "[X] serial port $ComPort is not available" -ForegroundColor Red
@@ -379,6 +429,33 @@ elseif ($choice -eq "19") {
     Invoke-Idf @("-B", $cloudBuildDir, "-D", "SDKCONFIG=$cloudConfigFile", "build")
     Assert-CloudBuildOutput
     Invoke-Idf @("-B", $cloudBuildDir, "-p", $ComPort, "flash")
+}
+elseif ($choice -eq "20") {
+    Invoke-Idf @("-B", $cloudBuildDir, "-D", "SDKCONFIG=$cloudConfigFile", "build")
+    Assert-CloudBuildOutput
+    Write-Host "[OK] build only; diagnostic image was not flashed" -ForegroundColor Yellow
+}
+elseif ($choice -eq "21") {
+    Write-Host "[!] diagnostic image enables physical light and ventilation control" -ForegroundColor Yellow
+    Invoke-Idf @("-B", $cloudBuildDir, "-D", "SDKCONFIG=$cloudConfigFile", "build")
+    Assert-CloudBuildOutput
+    Invoke-Idf @("-B", $cloudBuildDir, "-p", $ComPort, "flash")
+}
+elseif ($choice -eq "22") {
+    Invoke-Idf @("-B", $cloudBuildDir, "-D", "SDKCONFIG=$cloudConfigFile", "build")
+    Assert-CloudBuildOutput
+    Write-Host "[OK] build only; no firmware flashed or Wi-Fi configuration changed" -ForegroundColor Green
+}
+elseif ($choice -eq "23") {
+    Write-Host "[!] this image permits physical light and ventilation control" -ForegroundColor Yellow
+    Invoke-Idf @("-B", $cloudBuildDir, "-D", "SDKCONFIG=$cloudConfigFile", "build")
+    Assert-CloudBuildOutput
+    Invoke-Idf @("-B", $cloudBuildDir, "-p", $ComPort, "flash")
+}
+elseif ($choice -eq "24") {
+    Invoke-Idf @("-B", $cloudBuildDir, "-D", "SDKCONFIG=$cloudConfigFile", "build")
+    Assert-CloudBuildOutput
+    Write-Host "[OK] BLE build only; no firmware flashed or Wi-Fi configuration changed" -ForegroundColor Green
 }
 else {
     Write-Host "[X] invalid choice: $choice" -ForegroundColor Red

@@ -2,50 +2,43 @@ const api = require('../../utils/api');
 
 Page({
   data: {
+    hasDevice: false,
+    error: '',
     question: '',
-    selectedCategory: '',
-    result: null,
     searching: false,
-    categories: [
-      { label: '全部', value: '' },
-      { label: '使用', value: 'USAGE' },
-      { label: '安装', value: 'INSTALL' },
-      { label: '故障', value: 'TROUBLESHOOTING' },
-      { label: '售后', value: 'AFTER_SALES' },
-      { label: '保养', value: 'MAINTENANCE' }
-    ],
-    quickQuestions: ['浴霸有故障码怎么办', '怎么清洁浴霸', '弱暖和强暖有什么区别']
+    result: null,
+    quickQuestions: [
+      '浴霸显示故障码怎么办？',
+      '浴霸的面板怎么清洁？',
+      '在线语音连不上该怎么检查？'
+    ]
   },
 
-  handleInput(event) {
-    this.setData({ question: event.detail.value });
+  onShow() { this.loadDevice(); },
+
+  async loadDevice() {
+    try {
+      const data = await api.getDeviceOverview();
+      this.setData({ hasDevice: Boolean(data.deviceId), error: '' });
+    } catch (error) {
+      this.setData({ hasDevice: false, error: error.message || '无法连接服务' });
+    }
   },
 
-  selectCategory(event) {
-    this.setData({ selectedCategory: event.currentTarget.dataset.value });
-  },
-
-  useQuickQuestion(event) {
-    this.setData({ question: event.currentTarget.dataset.question }, () => {
-      this.search();
-    });
-  },
+  handleInput(event) { this.setData({ question: event.detail.value }); },
+  useQuestion(event) { this.setData({ question: event.currentTarget.dataset.question }, () => this.search()); },
 
   async search() {
-    const question = this.data.question.trim();
-    if (!question || this.data.searching) {
-      return;
-    }
-
-    this.setData({ searching: true });
+    const question = String(this.data.question || '').trim();
+    if (!question || this.data.searching || !this.data.hasDevice) return;
+    this.setData({ searching: true, result: null });
     try {
-      const result = await api.queryKnowledge(question, this.data.selectedCategory || undefined);
+      const result = await api.queryKnowledge(question);
       this.setData({ result });
     } catch (error) {
-      this.setData({ result: null });
-      wx.showToast({ title: error.message || '查询失败', icon: 'none' });
-    } finally {
-      this.setData({ searching: false });
-    }
-  }
+      wx.showToast({ title: error.message || '暂时无法查询', icon: 'none' });
+    } finally { this.setData({ searching: false }); }
+  },
+
+  goOnboarding() { wx.navigateTo({ url: '/pages/onboarding/index' }); }
 });

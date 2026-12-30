@@ -348,9 +348,9 @@ export const DeviceStateSchema = z.object({
   isOnline: z.boolean(),
   activeModes: z.array(DeviceIntentSchema),
   targetTemperature: z.number().int().min(30).max(45),
-  ambientTemperature: z.number(),
+  ambientTemperature: z.number().nullable(),
   humidity: z.number().min(0).max(100).nullable().optional(),
-  hasOccupancy: z.boolean(),
+  hasOccupancy: z.boolean().nullable(),
   voiceBroadcastEnabled: z.boolean(),
   faultCode: z.string().nullable(),
   updatedAt: z.string(),
@@ -550,6 +550,7 @@ export const BatchTestRunSchema = z.object({
   asrDatasetName: z.string().nullable(),
   repeatCount: z.number().int().min(1).max(3),
   maxCases: z.number().int().min(1).max(200),
+  maxCostCny: z.number().positive().nullable().default(null),
   caseIds: z.array(z.string()),
   summary: BatchTestSummarySchema,
   items: z.array(BatchTestItemSchema),
@@ -861,6 +862,9 @@ export const VoicePipelineCostSchema = z.object({
 });
 export type VoicePipelineCost = z.infer<typeof VoicePipelineCostSchema>;
 
+export const VoiceReplyStyleSchema = z.enum(['NATURAL', 'WARM', 'CONCISE', 'LIVELY']);
+export type VoiceReplyStyle = z.infer<typeof VoiceReplyStyleSchema>;
+
 export const VoicePipelineRequestSchema = z
   .object({
     deviceId: z.string().min(1).default("demo-bath-heater-001"),
@@ -873,6 +877,7 @@ export const VoicePipelineRequestSchema = z
     asrProviderId: z.string().min(1).optional(),
     ttsProviderId: z.string().min(1).optional(),
     ttsVoice: z.string().regex(/^[a-zA-Z0-9_.-]{1,64}$/).optional(),
+    replyStyle: VoiceReplyStyleSchema.optional(),
     promptId: z.string().min(1).optional(),
     llmTemperature: z.number().min(0).max(1).optional(),
     llmMaxOutputTokens: z.number().int().min(256).max(2048).optional(),
@@ -951,7 +956,7 @@ export type VoiceTestSessionStatus = z.infer<
 >;
 
 export const VoiceTestSettingsSchema = z.object({
-  endpointSilenceMs: z.number().int().min(400).max(2000).default(800),
+  endpointSilenceMs: z.number().int().min(400).max(2000).default(1200),
   idleTimeoutMs: z.number().int().min(10000).max(120000).default(30000),
   maxUtteranceSeconds: z.number().int().min(3).max(12).default(12),
   voiceThreshold: z.number().int().min(100).max(3000).default(350),
@@ -977,6 +982,8 @@ export type VoiceTestTurn = z.infer<typeof VoiceTestTurnSchema>;
 export const VoiceTestSessionSchema = z.object({
   id: z.string().uuid(),
   deviceId: z.string().min(1),
+  // Existing development sessions predate this field and were control-enabled.
+  allowDeviceControl: z.boolean().default(true),
   mode: VoiceModuleTestModeSchema.default("FULL_PIPELINE"),
   asrDatasetId: z.string().uuid().nullable().default(null),
   expectedText: z.string().min(1).max(500).nullable().default(null),

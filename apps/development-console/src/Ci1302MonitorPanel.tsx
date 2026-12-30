@@ -1,8 +1,9 @@
 import { ExportOutlined, ReloadOutlined, StopOutlined, UsbOutlined } from '@ant-design/icons';
-import { Alert, App, Button, Empty, Select, Space, Tag } from 'antd';
+import { Alert, App, Button, Empty, Input, Select, Space, Tag } from 'antd';
 import { useEffect, useState } from 'react';
 import {
   getCiMonitorRecord, getCiMonitorRecords, getCurrentLocalAgentJob, getLocalAgentHealth, getLocalSerialPorts,
+  getLocalAgentPairingToken, setLocalAgentPairingToken,
   startLocalAgentJob, stopLocalAgentJob,
   type CiMonitorMode, type CiMonitorRecordSummary, type LocalAgentHealth, type LocalAgentJob, type LocalSerialPort,
 } from './api';
@@ -23,8 +24,9 @@ export default function Ci1302MonitorPanel() {
   const [port, setPort] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pairingInput, setPairingInput] = useState(getLocalAgentPairingToken());
   const ciJob = viewedRecord ?? (job?.action === 'CI_MONITOR' ? job : null);
-  const running = job?.status === 'RUNNING';
+  const running = job?.status === 'RUNNING' || job?.status === 'STOPPING';
 
   async function refresh(includePorts = false) {
     try {
@@ -49,7 +51,16 @@ export default function Ci1302MonitorPanel() {
     }
   }
 
-  useEffect(() => { void refresh(true); }, []);
+  useEffect(() => { if (getLocalAgentPairingToken()) void refresh(true); }, []);
+
+  function pairLocal() {
+    if (!/^[0-9a-f]{64}$/.test(pairingInput.trim())) {
+      message.warning('请输入本机助手终端显示的 64 位配对令牌');
+      return;
+    }
+    setLocalAgentPairingToken(pairingInput);
+    void refresh(true);
+  }
   useEffect(() => {
     if (!running) return;
     const timer = window.setInterval(() => { void refresh(); }, 500);
@@ -74,7 +85,7 @@ export default function Ci1302MonitorPanel() {
   }
 
   async function stop() {
-    if (!job || job.action !== 'CI_MONITOR' || job.status !== 'RUNNING') return;
+    if (!job || job.action !== 'CI_MONITOR' || (job.status !== 'RUNNING' && job.status !== 'STOPPING')) return;
     setBusy(true);
     try {
       setJob(await stopLocalAgentJob(job.id));
@@ -114,6 +125,10 @@ export default function Ci1302MonitorPanel() {
   return <div className="ci-monitor-page">
     <Alert type="info" showIcon title="CI1302 实板监听 · 只读"
       description="当前 CI 开发板独立接电脑；此功能只接收串口数据，不发送控制帧、不烧录、不操作样机。请保持音量适中。" />
+    <section className="workspace-section" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <Input.Password aria-label="本机助手配对令牌" style={{ maxWidth: 380 }} value={pairingInput} onChange={(event) => setPairingInput(event.target.value)} autoComplete="off" placeholder="本机助手启动时显示的配对令牌" />
+      <Button onClick={pairLocal}>配对本机助手</Button>
+    </section>
     <section className="workspace-section">
       <div className="ci-monitor-heading">
         <div><h2>连接与监听</h2><p>先点击开始，再对 CI 板说“智能管家”和一个出厂固定词，最后点击停止。</p></div>
@@ -144,12 +159,12 @@ export default function Ci1302MonitorPanel() {
       <p className="ci-monitor-note">{mode === 'UART1_PROTOCOL'
         ? '推荐：当前 USB-TTL 预计为 COM7。只接 CI J4 的 TX1→转换器 RXD、GND→GND。原始字节始终显示；只有符合 V1 校验的 8 字节帧才标记为候选帧。'
         : '调试：当前 CI 板自身 USB 预计为 COM6。这里显示 UART0 日志，不等于 UART1 指令帧。打开 COM6 可能出现板卡启动日志。'} COM 号可能变化，请以设备管理器和接线为准。</p>
-      {job?.status === 'RUNNING' && job.action !== 'CI_MONITOR' ? <Alert type="warning" showIcon title="已有本机任务运行" description="请先在固件烧录页面结束当前任务，再启动 CI 监听。" /> : null}
+      {running && job?.action !== 'CI_MONITOR' ? <Alert type="warning" showIcon title="已有本机任务运行" description="请先在固件烧录页面结束当前任务，再启动 CI 监听。" /> : null}
     </section>
     <section className="workspace-section">
       <div className="ci-monitor-heading"><div><h2>实时接收</h2><p>记录原始数据，不把出厂固件语义 ID 擅自映射为浴霸动作。</p></div>
         <Tag color={ciJob?.status === 'RUNNING' ? 'green' : ciJob?.status === 'FAILED' ? 'red' : 'default'}>
-          {ciJob?.status === 'RUNNING' ? '正在监听' : ciJob?.status === 'FAILED' ? '监听失败' : ciJob ? '已停止' : '等待开始'}
+          {ciJob?.status === 'RUNNING' ? '正在监听' : ciJob?.status === 'STOPPING' ? '正在停止' : ciJob?.status === 'FAILED' ? '监听失败' : ciJob ? '已停止' : '等待开始'}
         </Tag>
       </div>
       <div className="ci-monitor-stats">

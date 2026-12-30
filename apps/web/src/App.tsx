@@ -1002,7 +1002,7 @@ function ControlPanel(props: {
             <Flex justify="space-between" align="center">
               <Text>雷达有人</Text>
               <Switch
-                checked={props.deviceState.hasOccupancy}
+                checked={Boolean(props.deviceState.hasOccupancy)}
                 onChange={(hasOccupancy) =>
                   void props.onDevicePatch({ hasOccupancy })
                 }
@@ -1022,7 +1022,7 @@ function ControlPanel(props: {
                 {props.deviceState.targetTemperature}℃
               </Descriptions.Item>
               <Descriptions.Item label="环境温度">
-                {props.deviceState.ambientTemperature}℃
+                {props.deviceState.ambientTemperature == null ? "未知" : `${props.deviceState.ambientTemperature}℃`}
               </Descriptions.Item>
               <Descriptions.Item label="故障码">
                 {props.deviceState.faultCode || "无"}
@@ -1162,7 +1162,7 @@ function IntentContextBar(props: {
           />
           <Text type="secondary">
             {props.deviceState
-              ? `${props.deviceState.ambientTemperature}℃`
+              ? props.deviceState.ambientTemperature == null ? "未知" : `${props.deviceState.ambientTemperature}℃`
               : "-"}
           </Text>
           <Switch
@@ -1304,7 +1304,7 @@ function SafetyRulesPage(props: { deviceState?: DeviceState }) {
                     {state?.faultCode || "无"}
                   </Descriptions.Item>
                   <Descriptions.Item label="有人感应">
-                    {state?.hasOccupancy ? "是" : "否"}
+                    {state?.hasOccupancy == null ? "未知" : state.hasOccupancy ? "是" : "否"}
                   </Descriptions.Item>
                 </Descriptions>
               </Space>
@@ -2598,10 +2598,10 @@ function DevicesPage(props: {
                     {deviceState.targetTemperature}℃
                   </Descriptions.Item>
                   <Descriptions.Item label="环境温度">
-                    {deviceState.ambientTemperature}℃
+                    {deviceState.ambientTemperature == null ? "未知" : `${deviceState.ambientTemperature}℃`}
                   </Descriptions.Item>
                   <Descriptions.Item label="环境湿度">
-                    {deviceState.humidity ?? "-"}%
+                    {deviceState.humidity == null ? "未知" : `${deviceState.humidity}%`}
                   </Descriptions.Item>
                   <Descriptions.Item label="故障码">
                     {deviceState.faultCode || "无"}

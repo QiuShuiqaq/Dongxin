@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, App, Button, Drawer, Empty, Form, Input, Modal, Popconfirm, Select, Space, Table, Tabs, Tag } from 'antd';
-import { PlusOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons';
+import { Alert, App, Button, Drawer, Dropdown, Empty, Form, Input, Modal, Popconfirm, Select, Space, Table, Tabs, Tag } from 'antd';
+import type { MenuProps } from 'antd';
+import { EllipsisOutlined, PlusOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons';
 import type { CreateKnowledgeDocumentRequest, KnowledgeDocument, KnowledgeScope, KnowledgeSource, KnowledgeQueryResponse } from '@dongxin/shared';
 import { createKnowledgeDocument, downloadKnowledgeSource, getKnowledgeHistory, getKnowledgePage, getKnowledgeSources, importKnowledgeSections, previewKnowledgeSource,
   queryKnowledge, updateKnowledgeDocument, uploadKnowledgeSource } from './api';
@@ -16,7 +17,7 @@ const options = (names: Record<string, string>) => Object.entries(names).map(([v
 const date = (value?: string | null) => value ? new Date(value).toLocaleString('zh-CN', { hour12: false }) : '—';
 
 export default function KnowledgeWorkbench({ user, refreshKey = 0 }: { user: OperationsUser | null; refreshKey?: number }) {
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const canEdit = user?.role === 'ADMIN' || user?.role === 'EDITOR';
   const canReview = user?.role === 'ADMIN' || user?.role === 'REVIEWER';
   const [tab, setTab] = useState('entries');
@@ -128,10 +129,41 @@ export default function KnowledgeWorkbench({ user, refreshKey = 0 }: { user: Ope
     if (failures.length) message.warning({ content: `${actionNames[action]}成功 ${completed} 条，失败 ${failures.length} 条。${failures.slice(0, 2).join('；')}`, duration: 10 });
     else message.success(`${actionNames[action]}完成 ${completed} 条`);
   }
+  function rowMenu(document: KnowledgeDocument): NonNullable<MenuProps['items']> {
+    const items: NonNullable<MenuProps['items']> = [];
+    if (canEdit && document.status === 'IN_REVIEW') items.push({ key: 'EDIT', label: '编辑' });
+    if (canEdit && document.status === 'DRAFT' && document.scope !== 'REFERENCE') items.push({ key: 'SUBMIT', label: '送审' });
+    if (canReview && document.status === 'IN_REVIEW') items.push({ key: 'REJECT', label: '退回修改' });
+    if (canEdit && document.status !== 'ARCHIVED') items.push({ key: 'ARCHIVE', label: '停用', danger: true });
+    items.push({ key: 'HISTORY', label: '版本记录' });
+    return items;
+  }
+  function rowMenuAction(document: KnowledgeDocument, key: string) {
+    if (key === 'EDIT') edit(document);
+    if (key === 'SUBMIT') void action(document, 'SUBMIT');
+    if (key === 'REJECT') { setRejecting(document); setRejectReason(''); }
+    if (key === 'ARCHIVE') modal.confirm({
+      title: '停用这条知识？',
+      content: '停用后不再参与问答，版本和操作记录仍会保留。',
+      okText: '停用', okType: 'danger', cancelText: '取消',
+      onOk: () => action(document, 'ARCHIVE'),
+    });
+    if (key === 'HISTORY') void showHistory(document);
+  }
+  function rowPrimaryAction(document: KnowledgeDocument) {
+    if (canReview && document.status === 'IN_REVIEW') return <Popconfirm title="确认核对来源并发布此版本？" onConfirm={() => action(document, 'PUBLISH')}>
+      <Button type="primary" size="small" disabled={busy}>审核发布</Button>
+    </Popconfirm>;
+    if (canEdit && document.status === 'ARCHIVED') return <Button size="small" disabled={busy} onClick={() => void action(document, 'RESTORE')}>恢复草稿</Button>;
+    if (canEdit) return <Button size="small" disabled={busy} onClick={() => edit(document)}>编辑</Button>;
+    return <Button size="small" onClick={() => edit(document)}>查看</Button>;
+  }
   const sourceMap = new Map(sources.map((source) => [source.id, source]));
   return <div className="ops-stack knowledge-workbench">
     <div className="kb-heading">
-      <div><strong>企业知识与产品问答</strong><p>先核对资料，再审核发布。仅已发布条目参与回答，型号资料单独匹配。</p></div>
+      <div className="kb-summary"><span>已发布 {data?.counts.published ?? '—'} 条</span>
+        <Button size="small" type="link" onClick={() => { setTab('review'); setPage(1); }}>待审核 {data?.counts.review ?? '—'}</Button>
+      </div>
       <Space><Button icon={<ReloadOutlined />} onClick={() => setRefresh((value) => value + 1)}>刷新</Button>
         {canEdit && <Button type="primary" icon={<PlusOutlined />} onClick={() => edit()}>新增知识</Button>}</Space>
     </div>
@@ -146,34 +178,31 @@ export default function KnowledgeWorkbench({ user, refreshKey = 0 }: { user: Ope
           <Select aria-label="筛选知识范围" placeholder="全部范围" allowClear value={scope} options={options(scopeNames)} onChange={(value) => { setScope(value); setPage(1); }} />
           {tab !== 'review' && <Select aria-label="筛选发布状态" placeholder="全部状态" allowClear value={status} options={options(statusNames)} onChange={(value) => { setStatus(value); setPage(1); }} />}
         </div>
-        <p className="muted">已发布 {data?.coverage.publishedTopics ?? 0} 条知识 · 覆盖 {data?.coverage.questionForms ?? 0} 种问法 · 正文 {(data?.coverage.characters ?? 0).toLocaleString()} 字</p>
-        <p className="muted">草稿 {data?.counts.drafts ?? 0} · 待审核 {data?.counts.review ?? 0} · 停用 {data?.counts.archived ?? 0}。同一答案的多种问法不重复计为知识。</p>
         {selectedIds.length > 0 && <Space wrap className="kb-batch-toolbar"><span>已选 {selectedIds.length} 条</span>
           {canEdit && <Button disabled={busy || !eligible('SUBMIT').length} onClick={() => void batchAction('SUBMIT')}>批量送审（{eligible('SUBMIT').length}）</Button>}
           {canReview && <Popconfirm title={`确认已逐条核对来源及适用范围，发布 ${eligible('PUBLISH').length} 条知识？`} onConfirm={() => batchAction('PUBLISH')}><Button type="primary" disabled={busy || !eligible('PUBLISH').length}>批量发布（{eligible('PUBLISH').length}）</Button></Popconfirm>}
           {canEdit && <Popconfirm title={`停用 ${eligible('ARCHIVE').length} 条知识并保留历史？`} onConfirm={() => batchAction('ARCHIVE')}><Button danger disabled={busy || !eligible('ARCHIVE').length}>批量停用（{eligible('ARCHIVE').length}）</Button></Popconfirm>}
           <Button type="link" disabled={busy} onClick={() => setSelectedIds([])}>取消选择</Button>
         </Space>}
-        <Table<KnowledgeDocument> rowKey="id" size="middle" loading={loading} dataSource={data?.items ?? []} scroll={{ x: 980 }}
+        <Table<KnowledgeDocument> rowKey="id" size="middle" loading={loading} dataSource={data?.items ?? []} scroll={{ x: 940 }}
           rowSelection={canEdit || canReview ? { selectedRowKeys: selectedIds, onChange: (keys) => setSelectedIds(keys.map(String)), getCheckboxProps: () => ({ disabled: busy }) } : undefined}
           pagination={{ current: page, total: data?.total ?? 0, pageSize, showSizeChanger: true, pageSizeOptions: [20, 50, 100], onChange: (next, size) => { setPage(size !== pageSize ? 1 : next); setPageSize(size); }, showTotal: (total) => `共 ${total} 条` }}
           columns={[
-            { title: '问题 / 资料', dataIndex: 'title', width: 290, render: (_, item) => <div><Button type="link" className="kb-title-button" onClick={() => edit(item)}>{item.title}</Button>
+            { title: '问题 / 资料', dataIndex: 'title', width: 280, render: (_, item) => <div><Button type="link" className="kb-title-button" onClick={() => edit(item)}>{item.title}</Button>
               <small className="kb-subtext">{categoryNames[item.category]} · v{item.revision ?? 1}{item.modelIds?.length ? ` · ${item.modelIds.join('、')}` : ''}</small></div> },
-            { title: '范围 / 状态', width: 165, render: (_, item) => <Space orientation="vertical" size={4}><Tag>{scopeNames[item.scope ?? 'GENERAL']}</Tag><Tag color={statusColors[item.status]}>{statusNames[item.status]}</Tag></Space> },
-            { title: '依据', width: 240, render: (_, item) => <div>{sourceMap.get(item.sourceId ?? '')?.title ?? '未关联来源'}<small className="kb-subtext">{item.sourceLocation || '未标注页码 / 章节'}</small>
-              {item.updatedBy === 'initial-curation' && <small className="kb-subtext">首批资料整理；尚非企业人工签审</small>}</div> },
-            { title: '更新', width: 160, render: (_, item) => <div>{date(item.updatedAt)}<small className="kb-subtext">{item.updatedBy ?? '历史导入'}</small></div> },
-            { title: '操作', width: 235, render: (_, item) => <Space wrap size={4}>
-              {canEdit && item.status !== 'ARCHIVED' && <Button size="small" disabled={busy} onClick={() => edit(item)}>编辑</Button>}
-              {canEdit && item.status === 'DRAFT' && item.scope !== 'REFERENCE' && <Button size="small" disabled={busy} onClick={() => void action(item, 'SUBMIT')}>送审</Button>}
-              {canReview && item.status === 'IN_REVIEW' && <><Popconfirm title="确认核对来源并发布此版本？" onConfirm={() => action(item, 'PUBLISH')}><Button type="primary" size="small" disabled={busy}>审核发布</Button></Popconfirm>
-                <Button size="small" disabled={busy} onClick={() => { setRejecting(item); setRejectReason(''); }}>退回</Button></>}
-              {canEdit && item.status !== 'ARCHIVED' && <Popconfirm title="停用后将不再参与问答，记录仍保留。" onConfirm={() => action(item, 'ARCHIVE')}><Button size="small" danger disabled={busy}>停用</Button></Popconfirm>}
-              {canEdit && item.status === 'ARCHIVED' && <Button size="small" disabled={busy} onClick={() => void action(item, 'RESTORE')}>恢复草稿</Button>}
-              <Button size="small" type="link" onClick={() => void showHistory(item)}>版本记录</Button>
-            </Space> },
+            { title: '范围 / 状态', width: 150, render: (_, item) => <Space orientation="vertical" size={4}><Tag>{scopeNames[item.scope ?? 'GENERAL']}</Tag><Tag color={statusColors[item.status]}>{statusNames[item.status]}</Tag></Space> },
+            { title: '依据', width: 230, render: (_, item) => <div><div className="kb-source-line"><span>{sourceMap.get(item.sourceId ?? '')?.title ?? '未关联来源'}</span>
+              {item.updatedBy === 'initial-curation' && <Tag color="gold" title="首批资料整理；尚非企业人工签审">待企业复核</Tag>}</div>
+              <small className="kb-subtext">{item.sourceLocation || '未标注页码 / 章节'}</small></div> },
+            { title: '更新', width: 150, render: (_, item) => <div>{date(item.updatedAt)}<small className="kb-subtext">{item.updatedBy ?? '历史导入'}</small></div> },
+            { title: '操作', width: 130, render: (_, item) => <div className="kb-row-actions">
+              {rowPrimaryAction(item)}
+              <Dropdown trigger={['click']} menu={{ items: rowMenu(item), onClick: ({ key }) => rowMenuAction(item, key) }} disabled={busy}>
+                <Button size="small" icon={<EllipsisOutlined />} aria-label={`更多操作：${item.title}`} />
+              </Dropdown>
+            </div> },
           ]} />
+        <div className="kb-secondary-stats">草稿 {data?.counts.drafts ?? 0} · 停用 {data?.counts.archived ?? 0} · 覆盖 {data?.coverage.questionForms ?? 0} 种问法 · 正文 {(data?.coverage.characters ?? 0).toLocaleString()} 字</div>
       </>}
       {tab === 'sources' && <SourceList sources={sources} canEdit={canEdit} onPreview={showSource} onUploaded={(result) => { setPreview(result); setRefresh((value) => value + 1); }} />}
       {tab === 'query' && <KnowledgeQuery sources={sources} />}

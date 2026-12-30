@@ -1,0 +1,8 @@
+.member-list { border-top: 1rpx solid #dfe8e2; margin-top: 20rpx; }
+.remove-btn { flex: none; width: 110rpx; height: 64rpx; line-height: 64rpx; border-radius: 8rpx; background: #f7efec; color: #a8523f; font-size: 23rpx; margin: 0; }
+.invite-btn { margin-top: 22rpx; }
+.invite-result { border-top: 1rpx solid #dfe8e2; padding-top: 18rpx; margin-top: 22rpx; }
+.invite-code { display: block; font-size: 32rpx; font-weight: 700; color: #2a5d49; word-break: break-all; }
+.invite-actions { display: flex; justify-content: flex-start; gap: 12rpx; margin-top: 12rpx; }
+.invite-field { margin: 20rpx 0 14rpx; }
+.leave-btn { height: 76rpx; line-height: 76rpx; background: transparent; border: 1rpx solid #e5c9be; border-radius: 10rpx; color: #a8523f; font-size: 24rpx; margin: 0; }

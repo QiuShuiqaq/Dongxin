@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #include "cJSON.h"
 #include "esp_log.h"
@@ -26,6 +27,8 @@
 static const char *TAG = "MQTT_AGENT";
 static const size_t MQTT_RX_BUFFER_SIZE = 2048;
 static const size_t MQTT_COMMAND_QUEUE_DEPTH = 4;
+static const size_t MQTT_VOICE_DIAGNOSTIC_QUEUE_DEPTH = 16;
+static const size_t MQTT_FAILED_VOICE_TEST_QUEUE_DEPTH = 4;
 static esp_mqtt_client_handle_t s_client;
 static volatile bool s_connected;
 static volatile uint32_t s_connection_generation;
@@ -35,6 +38,8 @@ static portMUX_TYPE s_message_id_lock = portMUX_INITIALIZER_UNLOCKED;
 static uint32_t s_ci_boot_nonce;
 static uint32_t s_ci_boot_nonce_extra;
 static uint32_t s_ci_event_counter;
+static uint32_t s_occupancy_boot_nonce;
+static uint32_t s_occupancy_event_counter;
 static bool s_ci_local_pending;
 static dx_stm32_status_t s_ci_local_pending_status;
 static char s_ci_local_pending_id[48];
@@ -59,6 +64,29 @@ static char s_audio_test_topic[160];
 static char s_board_test_topic[160];
 static char s_rx_buffer[2048];
 static QueueHandle_t s_command_queue;
+static QueueHandle_t s_voice_diagnostic_queue;
+static QueueHandle_t s_failed_voice_test_queue;
+static portMUX_TYPE s_voice_diagnostic_lock = portMUX_INITIALIZER_UNLOCKED;
+static TickType_t s_voice_diagnostic_window_start;
+static uint8_t s_voice_diagnostic_window_count;
+static uint32_t s_voice_diagnostic_dropped;
+
+typedef struct {
+    dx_voice_diagnostic_t values;
+    char stage[24];
+    char reason[33];
+    char turn_id[48];
+    char session_id[48];
+    char test_session_id[40];
+    uint64_t uptime_ms;
+    uint32_t dropped_diagnostics;
+    bool wifi_connected;
+} dx_queued_voice_diagnostic_t;
+
+typedef struct {
+    char test_session_id[40];
+    char message[96];
+} dx_queued_failed_voice_test_t;
 
 typedef struct {
     size_t length;
@@ -86,6 +114,8 @@ static esp_err_t publish_ci_event_with_id(const dx_stm32_status_t *status, const
 static esp_err_t enqueue_local_ci_event(const dx_stm32_status_t *status, const char *event_id, uint32_t counter);
 static bool flush_pending_ci_event(void);
 static void complete_connection_setup(void);
+static void flush_voice_diagnostics(void);
+static void flush_failed_voice_tests(void);
 
 static void store_ci_pending(const dx_stm32_status_t *status, const char *event_id, uint32_t counter)
 {
@@ -178,6 +208,55 @@ esp_err_t mqtt_agent_report_ci_event(const dx_stm32_status_t *status)
     }
     xSemaphoreGive(s_ci_publish_mutex);
     return result;
+}
+
+esp_err_t mqtt_agent_report_occupancy_event(const dx_stm32_status_t *status)
+{
+    if (status == NULL || !status->occupancy_edge_event || !s_connected ||
+        !wifi_manager_time_is_synced()) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    const time_t occurred_at_time = time(NULL);
+    struct tm occurred_at_utc;
+    char occurred_at[32];
+    if (occurred_at_time <= 0 || gmtime_r(&occurred_at_time, &occurred_at_utc) == NULL ||
+        strftime(occurred_at, sizeof(occurred_at), "%Y-%m-%dT%H:%M:%SZ",
+                 &occurred_at_utc) == 0U) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    char event_id[40];
+    portENTER_CRITICAL(&s_message_id_lock);
+    if (s_occupancy_boot_nonce == 0U) {
+        s_occupancy_boot_nonce = esp_random();
+        if (s_occupancy_boot_nonce == 0U) s_occupancy_boot_nonce = 1U;
+    }
+    const uint32_t nonce = s_occupancy_boot_nonce;
+    const uint32_t counter = ++s_occupancy_event_counter;
+    portEXIT_CRITICAL(&s_message_id_lock);
+    snprintf(event_id, sizeof(event_id), "c3-occ-%08lx-%08lx",
+             (unsigned long)nonce, (unsigned long)counter);
+
+    cJSON *data = cJSON_CreateObject();
+    cJSON *payload = cJSON_CreateObject();
+    if (data == NULL || payload == NULL) {
+        cJSON_Delete(data);
+        cJSON_Delete(payload);
+        return ESP_ERR_NO_MEM;
+    }
+    cJSON_AddStringToObject(data, "eventId", event_id);
+    cJSON_AddStringToObject(data, "occurredAt", occurred_at);
+    cJSON_AddStringToObject(data, "eventType", status->has_occupancy
+                            ? "OCCUPANCY_ENTER" : "OCCUPANCY_LEAVE");
+    cJSON_AddBoolToObject(payload, "hasOccupancy", status->has_occupancy);
+    cJSON_AddNumberToObject(payload, "edgeSequence", status->occupancy_sequence);
+    if (status->temperature_valid) {
+        cJSON_AddNumberToObject(payload, "ambientTemperature", status->temperature_celsius);
+    }
+    if (status->humidity_valid) {
+        cJSON_AddNumberToObject(payload, "humidity", status->humidity_percent);
+    }
+    cJSON_AddItemToObject(data, "payload", payload);
+    return enqueue_envelope("event", data, NULL);
 }
 
 static esp_err_t publish_ci_event_with_id(const dx_stm32_status_t *status, const char *event_id, int *message_id)
@@ -396,7 +475,14 @@ esp_err_t mqtt_agent_report_voice_test(
     cJSON_AddStringToObject(data, "testSessionId", test_session_id);
     cJSON_AddStringToObject(data, "status", status);
     cJSON_AddStringToObject(data, "message", message == NULL ? "" : message);
-    return publish_envelope("voice-test", data, 1, false);
+    const esp_err_t err = publish_envelope("voice-test", data, 1, false);
+    if (err == ESP_OK || strcmp(status, "FAILED") != 0 ||
+        s_failed_voice_test_queue == NULL) return err;
+
+    dx_queued_failed_voice_test_t pending = {0};
+    snprintf(pending.test_session_id, sizeof(pending.test_session_id), "%s", test_session_id);
+    snprintf(pending.message, sizeof(pending.message), "%s", message == NULL ? "" : message);
+    return xQueueSend(s_failed_voice_test_queue, &pending, 0) == pdTRUE ? ESP_OK : ESP_ERR_NO_MEM;
 }
 
 esp_err_t mqtt_agent_report_audio_test(
@@ -416,6 +502,118 @@ esp_err_t mqtt_agent_report_audio_test(
     cJSON_AddStringToObject(data, "status", status);
     cJSON_AddStringToObject(data, "message", message == NULL ? "" : message);
     return publish_envelope("audio-test", data, 1, false);
+}
+
+esp_err_t mqtt_agent_report_voice_diagnostic(const dx_voice_diagnostic_t *report)
+{
+    if (report == NULL || report->stage == NULL || report->stage[0] == '\0') {
+        return ESP_ERR_INVALID_ARG;
+    }
+    if (s_voice_diagnostic_queue == NULL) return ESP_ERR_INVALID_STATE;
+
+    dx_queued_voice_diagnostic_t entry = {0};
+    entry.values = *report;
+    snprintf(entry.stage, sizeof(entry.stage), "%s", report->stage);
+    if (report->reason != NULL) snprintf(entry.reason, sizeof(entry.reason), "%s", report->reason);
+    if (report->turn_id != NULL) snprintf(entry.turn_id, sizeof(entry.turn_id), "%s", report->turn_id);
+    if (report->session_id != NULL) snprintf(entry.session_id, sizeof(entry.session_id), "%s", report->session_id);
+    if (report->test_session_id != NULL)
+        snprintf(entry.test_session_id, sizeof(entry.test_session_id), "%s", report->test_session_id);
+    entry.values.stage = NULL;
+    entry.values.reason = NULL;
+    entry.values.turn_id = NULL;
+    entry.values.session_id = NULL;
+    entry.values.test_session_id = NULL;
+    entry.uptime_ms = (uint64_t)(esp_timer_get_time() / 1000);
+    entry.wifi_connected = wifi_manager_is_connected();
+
+    const TickType_t now = xTaskGetTickCount();
+    bool allowed;
+    portENTER_CRITICAL(&s_voice_diagnostic_lock);
+    if ((TickType_t)(now - s_voice_diagnostic_window_start) >= pdMS_TO_TICKS(1000)) {
+        s_voice_diagnostic_window_start = now;
+        s_voice_diagnostic_window_count = 0;
+    }
+    allowed = s_voice_diagnostic_window_count < 8;
+    if (allowed) s_voice_diagnostic_window_count++;
+    else s_voice_diagnostic_dropped++;
+    entry.dropped_diagnostics = s_voice_diagnostic_dropped;
+    portEXIT_CRITICAL(&s_voice_diagnostic_lock);
+    if (!allowed) return ESP_ERR_INVALID_STATE;
+    if (xQueueSend(s_voice_diagnostic_queue, &entry, 0) != pdTRUE) {
+        portENTER_CRITICAL(&s_voice_diagnostic_lock);
+        s_voice_diagnostic_dropped++;
+        portEXIT_CRITICAL(&s_voice_diagnostic_lock);
+        return ESP_ERR_NO_MEM;
+    }
+    return ESP_OK;
+}
+
+static void flush_voice_diagnostics(void)
+{
+    if (s_voice_diagnostic_queue == NULL || !s_connected) return;
+    dx_queued_voice_diagnostic_t entry;
+    for (int index = 0; index < 8 &&
+         xQueuePeek(s_voice_diagnostic_queue, &entry, 0) == pdTRUE; index++) {
+        cJSON *data = cJSON_CreateObject();
+        if (data == NULL) break;
+        cJSON_AddStringToObject(data, "stage", entry.stage);
+        if (entry.reason[0] != '\0') cJSON_AddStringToObject(data, "reason", entry.reason);
+        if (entry.turn_id[0] != '\0') cJSON_AddStringToObject(data, "turnId", entry.turn_id);
+        if (entry.session_id[0] != '\0') cJSON_AddStringToObject(data, "sessionId", entry.session_id);
+        if (entry.test_session_id[0] != '\0')
+            cJSON_AddStringToObject(data, "testSessionId", entry.test_session_id);
+        cJSON_AddNumberToObject(data, "uptimeMs", (double)entry.uptime_ms);
+        cJSON_AddBoolToObject(data, "wifiConnected", entry.wifi_connected);
+        cJSON_AddNumberToObject(data, "droppedDiagnostics", entry.dropped_diagnostics);
+        if (entry.values.has_wake_sequence)
+            cJSON_AddNumberToObject(data, "wakeSequence", entry.values.wake_sequence);
+        if (entry.values.has_error_code)
+            cJSON_AddNumberToObject(data, "errorCode", entry.values.error_code);
+        if (entry.values.has_tls_error)
+            cJSON_AddNumberToObject(data, "tlsError", entry.values.tls_error);
+        if (entry.values.has_mbedtls_error)
+            cJSON_AddNumberToObject(data, "mbedtlsError", entry.values.mbedtls_error);
+        if (entry.values.has_socket_error)
+            cJSON_AddNumberToObject(data, "socketError", entry.values.socket_error);
+        if (entry.values.has_heap_metrics) {
+            cJSON_AddNumberToObject(data, "freeHeapBytes", entry.values.free_heap_bytes);
+            cJSON_AddNumberToObject(data, "largestHeapBlockBytes", entry.values.largest_heap_block_bytes);
+        }
+        if (entry.values.has_voice_levels) {
+            cJSON_AddNumberToObject(data, "voicePeak", entry.values.voice_peak);
+            cJSON_AddNumberToObject(data, "voiceThreshold", entry.values.voice_threshold);
+        }
+        if (entry.values.has_uart_counters) {
+            cJSON_AddNumberToObject(data, "uartBytes", entry.values.uart_bytes);
+            cJSON_AddNumberToObject(data, "validFrames", entry.values.valid_frames);
+            cJSON_AddNumberToObject(data, "rejectedFrames", entry.values.rejected_frames);
+            cJSON_AddNumberToObject(data, "ciWakeFrames", entry.values.ci_wake_frames);
+        }
+        if (entry.values.has_duration_ms)
+            cJSON_AddNumberToObject(data, "durationMs", entry.values.duration_ms);
+        if (entry.values.has_audio_bytes)
+            cJSON_AddNumberToObject(data, "audioBytes", entry.values.audio_bytes);
+        if (entry.values.has_volume_percent)
+            cJSON_AddNumberToObject(data, "volumePercent", entry.values.volume_percent);
+        if (publish_envelope("voice-diagnostic", data, 1, false) != ESP_OK) break;
+        (void)xQueueReceive(s_voice_diagnostic_queue, &entry, 0);
+    }
+}
+
+static void flush_failed_voice_tests(void)
+{
+    if (s_failed_voice_test_queue == NULL || !s_connected) return;
+    dx_queued_failed_voice_test_t pending;
+    while (xQueuePeek(s_failed_voice_test_queue, &pending, 0) == pdTRUE) {
+        cJSON *data = cJSON_CreateObject();
+        if (data == NULL) break;
+        cJSON_AddStringToObject(data, "testSessionId", pending.test_session_id);
+        cJSON_AddStringToObject(data, "status", "FAILED");
+        cJSON_AddStringToObject(data, "message", pending.message);
+        if (publish_envelope("voice-test", data, 1, false) != ESP_OK) break;
+        (void)xQueueReceive(s_failed_voice_test_queue, &pending, 0);
+    }
 }
 
 static void mqtt_event_handler(
@@ -639,7 +837,7 @@ static bool handle_voice_test_control(const cJSON *data)
             ci_wake_online_fallback,
             cJSON_IsTrue(continuous),
             cJSON_IsNumber(cJSON_GetObjectItemCaseSensitive(settings, "endpointSilenceMs"))
-                ? cJSON_GetObjectItemCaseSensitive(settings, "endpointSilenceMs")->valueint : 800,
+                ? cJSON_GetObjectItemCaseSensitive(settings, "endpointSilenceMs")->valueint : 1200,
             cJSON_IsNumber(cJSON_GetObjectItemCaseSensitive(settings, "idleTimeoutMs"))
                 ? cJSON_GetObjectItemCaseSensitive(settings, "idleTimeoutMs")->valueint : 30000,
             cJSON_IsNumber(cJSON_GetObjectItemCaseSensitive(settings, "maxUtteranceSeconds"))
@@ -852,8 +1050,23 @@ static void publish_registration(void)
     cJSON_AddBoolToObject(
         capabilities,
         "stm32AirControl",
+#if defined(CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL) && CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL
+        false
+#else
         DX_ENABLE_SAMPLE_UART_MONITOR && DX_STM32_CONTROL_STAGE >= 2
+#endif
     );
+#if defined(CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL) && CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL
+    cJSON_AddBoolToObject(capabilities, "stm32VentilationControl", true);
+    cJSON_AddBoolToObject(capabilities, "stm32FanControl", true);
+    cJSON_AddBoolToObject(capabilities, "stm32SwingControl", true);
+    cJSON_AddBoolToObject(capabilities, "stm32HeaterOffControl", true);
+    cJSON_AddBoolToObject(capabilities, "stm32DryOffControl", true);
+    cJSON_AddBoolToObject(capabilities, "stm32StandbyControl", true);
+    cJSON_AddBoolToObject(capabilities, "stm32HeaterOnControl", false);
+    cJSON_AddBoolToObject(capabilities, "stm32DryOnControl", false);
+    cJSON_AddBoolToObject(capabilities, "stm32TimerControl", false);
+#endif
     cJSON_AddBoolToObject(
         capabilities,
         "stm32HeaterControl",
@@ -940,15 +1153,19 @@ static cJSON *build_state(void)
         state.constant_temperature ? "on" : "off"
     );
     cJSON_AddNumberToObject(json, "targetTemperature", state.target_temperature);
-    cJSON_AddNumberToObject(json, "ambientTemperature", state.ambient_temperature);
-    cJSON_AddNumberToObject(json, "humidity", state.humidity);
-    cJSON_AddBoolToObject(json, "hasOccupancy", state.has_occupancy);
+    if (state.ambient_temperature_valid) cJSON_AddNumberToObject(json, "ambientTemperature", state.ambient_temperature);
+    else cJSON_AddNullToObject(json, "ambientTemperature");
+    if (state.humidity_valid) cJSON_AddNumberToObject(json, "humidity", state.humidity);
+    else cJSON_AddNullToObject(json, "humidity");
+    if (state.occupancy_valid) cJSON_AddBoolToObject(json, "hasOccupancy", state.has_occupancy);
+    else cJSON_AddNullToObject(json, "hasOccupancy");
     if (state.fault_code[0] == '\0') {
         cJSON_AddNullToObject(json, "faultCode");
     } else {
         cJSON_AddStringToObject(json, "faultCode", state.fault_code);
     }
-    cJSON_AddNumberToObject(json, "runningMinutes", state.running_minutes);
+    if (state.running_minutes_valid) cJSON_AddNumberToObject(json, "runningMinutes", state.running_minutes);
+    else cJSON_AddNullToObject(json, "runningMinutes");
     return json;
 }
 
@@ -1094,6 +1311,8 @@ static void mqtt_task(void *arg)
         TickType_t now = xTaskGetTickCount();
         if (s_connected && !s_downlinks_subscribed) complete_connection_setup();
         else if (s_connected) (void)flush_pending_ci_event();
+        flush_failed_voice_tests();
+        flush_voice_diagnostics();
         if (s_connection_generation != last_connection_generation) {
             last_connection_generation = s_connection_generation;
             last_heartbeat = now;
@@ -1126,11 +1345,37 @@ void mqtt_agent_init(void)
         ESP_LOGE(TAG, "Could not allocate CI event publish mutex");
         return;
     }
+    s_voice_diagnostic_queue = xQueueCreate(
+        MQTT_VOICE_DIAGNOSTIC_QUEUE_DEPTH,
+        sizeof(dx_queued_voice_diagnostic_t)
+    );
+    if (s_voice_diagnostic_queue == NULL) {
+        vSemaphoreDelete(s_ci_publish_mutex);
+        s_ci_publish_mutex = NULL;
+        ESP_LOGE(TAG, "Could not allocate voice diagnostic queue");
+        return;
+    }
+    s_failed_voice_test_queue = xQueueCreate(
+        MQTT_FAILED_VOICE_TEST_QUEUE_DEPTH,
+        sizeof(dx_queued_failed_voice_test_t)
+    );
+    if (s_failed_voice_test_queue == NULL) {
+        vQueueDelete(s_voice_diagnostic_queue);
+        s_voice_diagnostic_queue = NULL;
+        vSemaphoreDelete(s_ci_publish_mutex);
+        s_ci_publish_mutex = NULL;
+        ESP_LOGE(TAG, "Could not allocate failed voice test queue");
+        return;
+    }
     s_command_queue = xQueueCreate(
         MQTT_COMMAND_QUEUE_DEPTH,
         sizeof(dx_mqtt_command_message_t)
     );
     if (s_command_queue == NULL) {
+        vQueueDelete(s_failed_voice_test_queue);
+        s_failed_voice_test_queue = NULL;
+        vQueueDelete(s_voice_diagnostic_queue);
+        s_voice_diagnostic_queue = NULL;
         vSemaphoreDelete(s_ci_publish_mutex);
         s_ci_publish_mutex = NULL;
         ESP_LOGE(TAG, "Could not allocate MQTT command queue");
@@ -1146,6 +1391,10 @@ void mqtt_agent_init(void)
         ) != pdPASS) {
         vQueueDelete(s_command_queue);
         s_command_queue = NULL;
+        vQueueDelete(s_failed_voice_test_queue);
+        s_failed_voice_test_queue = NULL;
+        vQueueDelete(s_voice_diagnostic_queue);
+        s_voice_diagnostic_queue = NULL;
         vSemaphoreDelete(s_ci_publish_mutex);
         s_ci_publish_mutex = NULL;
         ESP_LOGE(TAG, "Could not start MQTT command dispatch task");

@@ -1,44 +1,9 @@
-.category-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12rpx;
-  margin: 20rpx 0;
-}
-
-.category-pill {
-  min-width: 96rpx;
-  height: 56rpx;
-  border-radius: 999rpx;
-  background: #edf1f6;
-  color: #6b7280;
-  font-size: 24rpx;
-  line-height: 56rpx;
-  text-align: center;
-}
-
-.category-pill-active {
-  background: #eef4ff;
-  color: #1366d6;
-  font-weight: 700;
-}
-
-.quick-question {
-  min-height: 78rpx;
-  border-bottom: 1rpx solid #edf1f6;
-  color: #182235;
-  font-size: 27rpx;
-  line-height: 78rpx;
-}
-
-.quick-question:last-child {
-  border-bottom: 0;
-}
-
-.answer-text {
-  display: block;
-  color: #182235;
-  font-size: 28rpx;
-  line-height: 1.6;
-  margin: 20rpx 0;
-}
-
+.search-row { display: grid; grid-template-columns: minmax(0, 1fr) 130rpx; gap: 12rpx; margin-top: 18rpx; }
+.search-field { min-width: 0; }
+.search-btn { height: 84rpx; line-height: 84rpx; border-radius: 10rpx; background: #19765c; color: #fff; font-size: 26rpx; margin: 0; }
+.answer-text { display: block; line-height: 1.6; margin-top: 20rpx; word-break: break-all; }
+.sources { border-top: 1rpx solid #e8eeea; margin-top: 22rpx; padding-top: 16rpx; }
+.source-title { display: block; color: #62766b; font-size: 22rpx; margin-bottom: 10rpx; }
+.source-item { display: block; color: #4f6358; font-size: 23rpx; line-height: 1.5; margin-top: 8rpx; }
+.question-list { border-top: 1rpx solid #e3eae5; margin-top: 18rpx; }
+.question-list .list-label { font-weight: 400; }

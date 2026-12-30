@@ -250,23 +250,19 @@ static void add_state_fields(cJSON *root, const dx_device_state_t *state)
         "targetTemperature",
         (double)state->target_temperature
     );
-    cJSON_AddNumberToObject(
-        state_json,
-        "ambientTemperature",
-        (double)state->ambient_temperature
-    );
-    cJSON_AddNumberToObject(state_json, "humidity", (double)state->humidity);
-    cJSON_AddBoolToObject(state_json, "hasOccupancy", state->has_occupancy);
+    if (state->ambient_temperature_valid) cJSON_AddNumberToObject(state_json, "ambientTemperature", (double)state->ambient_temperature);
+    else cJSON_AddNullToObject(state_json, "ambientTemperature");
+    if (state->humidity_valid) cJSON_AddNumberToObject(state_json, "humidity", (double)state->humidity);
+    else cJSON_AddNullToObject(state_json, "humidity");
+    if (state->occupancy_valid) cJSON_AddBoolToObject(state_json, "hasOccupancy", state->has_occupancy);
+    else cJSON_AddNullToObject(state_json, "hasOccupancy");
     if (state->fault_code[0] == '\0') {
         cJSON_AddNullToObject(state_json, "faultCode");
     } else {
         cJSON_AddStringToObject(state_json, "faultCode", state->fault_code);
     }
-    cJSON_AddNumberToObject(
-        state_json,
-        "runningMinutes",
-        (double)state->running_minutes
-    );
+    if (state->running_minutes_valid) cJSON_AddNumberToObject(state_json, "runningMinutes", (double)state->running_minutes);
+    else cJSON_AddNullToObject(state_json, "runningMinutes");
     cJSON_AddItemToObject(root, "state", state_json);
 }
 
@@ -410,6 +406,21 @@ static esp_err_t register_device(void)
         "commandPolling",
         DX_STM32_CONTROL_STAGE > 0 || DX_ENABLE_UART_BRIDGE || DX_ENABLE_PCF8574
     );
+#if defined(CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL) && CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL
+    cJSON_AddBoolToObject(capabilities, "mqttCommand", true);
+    cJSON_AddBoolToObject(capabilities, "stm32UartControl", true);
+    cJSON_AddBoolToObject(capabilities, "stm32LightControl", true);
+    cJSON_AddBoolToObject(capabilities, "stm32AirControl", false);
+    cJSON_AddBoolToObject(capabilities, "stm32VentilationControl", true);
+    cJSON_AddBoolToObject(capabilities, "stm32FanControl", true);
+    cJSON_AddBoolToObject(capabilities, "stm32SwingControl", true);
+    cJSON_AddBoolToObject(capabilities, "stm32HeaterOffControl", true);
+    cJSON_AddBoolToObject(capabilities, "stm32DryOffControl", true);
+    cJSON_AddBoolToObject(capabilities, "stm32StandbyControl", true);
+    cJSON_AddBoolToObject(capabilities, "stm32HeaterOnControl", false);
+    cJSON_AddBoolToObject(capabilities, "stm32DryOnControl", false);
+    cJSON_AddBoolToObject(capabilities, "stm32TimerControl", false);
+#endif
     cJSON_AddTrueToObject(capabilities, "sensorReport");
     cJSON_AddItemToObject(root, "capabilities", capabilities);
 

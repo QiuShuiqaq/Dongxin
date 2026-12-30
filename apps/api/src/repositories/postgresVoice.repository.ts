@@ -9,11 +9,23 @@ const VoiceUsageSchema = z.object({
   outputTokens: z.number().int().nonnegative().optional(),
   totalTokens: z.number().int().nonnegative().optional(),
   latencyMs: z.number().nonnegative().optional(),
+  turnId: z.string().min(1).max(128).optional(),
+  queueLatencyMs: z.number().nonnegative().optional(),
+  stageLatencies: z.object({
+    ASR: z.number().nonnegative().nullable(),
+    LLM: z.number().nonnegative().nullable(),
+    TTS: z.number().nonnegative().nullable(),
+  }).strict().optional(),
   asrCny: z.number().nonnegative().optional(),
   llmCny: z.number().nonnegative().optional(),
   ttsCny: z.number().nonnegative().optional(),
   totalCny: z.number().nonnegative().optional(),
   costCny: z.number().nonnegative().nullable().optional(),
+  costIncomplete: z.boolean().optional(),
+  costBreakdown: z.object({
+    asrCny: z.number().nonnegative(), llmCny: z.number().nonnegative(), ttsCny: z.number().nonnegative(),
+  }).strict().optional(),
+  stageRequests: z.object({ ASR: z.boolean(), LLM: z.boolean(), TTS: z.boolean() }).strict().optional(),
   isEstimated: z.boolean().optional(),
   inputSource: z.enum(['DEVICE_TEXT', 'DEVICE_AUDIO']).optional(),
   result: z.enum(['COMPLETED', 'FAILED']).optional(),
@@ -39,7 +51,13 @@ export type StoredDeviceVoiceTurn = {
   safetyDecision: string | null;
   commandStatus: string | null;
   latencyMs: number | null;
+  turnId?: string;
+  queueLatencyMs?: number;
+  stageLatencies?: { ASR: number | null; LLM: number | null; TTS: number | null };
   costCny: number | null;
+  costIncomplete?: boolean;
+  costBreakdown?: { asrCny: number; llmCny: number; ttsCny: number };
+  stageRequests?: { ASR: boolean; LLM: boolean; TTS: boolean };
   error: string | null;
   createdAt: string;
 };
@@ -262,10 +280,63 @@ export async function pagePostgresDeviceVoiceTurns(
         safetyDecision: usage.safetyDecision ?? null,
         commandStatus: usage.commandStatus ?? null,
         latencyMs: usage.latencyMs ?? null,
+        ...(usage.turnId === undefined ? {} : { turnId: usage.turnId }),
+        ...(usage.queueLatencyMs === undefined ? {} : { queueLatencyMs: usage.queueLatencyMs }),
+        ...(usage.stageLatencies ? { stageLatencies: usage.stageLatencies } : {}),
         costCny: usage.totalCny ?? usage.costCny ?? null,
+        ...(usage.costIncomplete === undefined ? {} : { costIncomplete: usage.costIncomplete }),
+        ...(usage.costBreakdown ? { costBreakdown: usage.costBreakdown } : {}),
+        ...(usage.stageRequests ? { stageRequests: usage.stageRequests } : {}),
         error: usage.error ?? null,
         createdAt: row.created_at.toISOString(),
       };
     }),
+  };
+}
+
+export async function summarizePostgresDeviceVoiceUsage(
+  pool: Pool, deviceId: string, from: string, to: string,
+): Promise<{
+  turns: number;
+  unpricedTurns: number;
+  byStage: { stage: 'ASR' | 'LLM' | 'TTS'; requests: number; estimatedCostCny: number }[];
+  totalEstimatedCostCny: number;
+  unattributedEstimatedCostCny: number;
+}> {
+  const result = await pool.query<Record<string, string>>(
+    `SELECT count(*)::text AS turns,
+       count(*) FILTER (WHERE (usage ->> 'costCny' IS NULL AND usage ->> 'totalCny' IS NULL)
+         OR usage ->> 'costIncomplete' = 'true')::text AS unpriced_turns,
+       count(*) FILTER (WHERE usage #>> '{stageRequests,ASR}' = 'true')::text AS asr_requests,
+       count(*) FILTER (WHERE usage #>> '{stageRequests,LLM}' = 'true')::text AS llm_requests,
+       count(*) FILTER (WHERE usage #>> '{stageRequests,TTS}' = 'true')::text AS tts_requests,
+       coalesce(sum((usage #>> '{costBreakdown,asrCny}')::numeric), 0)::text AS asr_cost,
+       coalesce(sum((usage #>> '{costBreakdown,llmCny}')::numeric), 0)::text AS llm_cost,
+       coalesce(sum((usage #>> '{costBreakdown,ttsCny}')::numeric), 0)::text AS tts_cost,
+       coalesce(sum(coalesce((usage ->> 'totalCny')::numeric, (usage ->> 'costCny')::numeric, 0)), 0)::text AS total_cost,
+       coalesce(sum(greatest(
+         coalesce((usage ->> 'totalCny')::numeric, (usage ->> 'costCny')::numeric, 0)
+         - coalesce((usage #>> '{costBreakdown,asrCny}')::numeric, 0)
+         - coalesce((usage #>> '{costBreakdown,llmCny}')::numeric, 0)
+         - coalesce((usage #>> '{costBreakdown,ttsCny}')::numeric, 0), 0)), 0)::text AS unattributed_cost
+     FROM dongxin.voice_turns t
+     JOIN dongxin.voice_sessions s ON s.id = t.session_id
+     WHERE s.channel = 'device' AND s.device_id = $1
+       AND t.created_at >= ($2::date::timestamp AT TIME ZONE 'UTC')
+       AND t.created_at < (($3::date + interval '1 day') AT TIME ZONE 'UTC')`,
+    [deviceId, from, to],
+  );
+  const row = result.rows[0] ?? {};
+  const rounded = (value: string | undefined) => Math.round(Number(value ?? 0) * 1_000_000) / 1_000_000;
+  return {
+    turns: Number(row.turns ?? 0),
+    unpricedTurns: Number(row.unpriced_turns ?? 0),
+    byStage: [
+      { stage: 'ASR', requests: Number(row.asr_requests ?? 0), estimatedCostCny: rounded(row.asr_cost) },
+      { stage: 'LLM', requests: Number(row.llm_requests ?? 0), estimatedCostCny: rounded(row.llm_cost) },
+      { stage: 'TTS', requests: Number(row.tts_requests ?? 0), estimatedCostCny: rounded(row.tts_cost) },
+    ],
+    totalEstimatedCostCny: rounded(row.total_cost),
+    unattributedEstimatedCostCny: rounded(row.unattributed_cost),
   };
 }

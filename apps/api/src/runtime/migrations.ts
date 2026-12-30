@@ -19,7 +19,11 @@ export async function loadMigrations(directory = new URL('../../migrations/', im
   return migrations;
 }
 
-export async function assertMigrationsApplied(pool: Pool, migrations: Migration[]): Promise<void> {
+export async function assertMigrationsApplied(
+  pool: Pool,
+  migrations: Migration[],
+  options: { optionalVersions?: readonly string[] } = {},
+): Promise<void> {
   const relation = await pool.query<{ relation: string | null }>(
     "SELECT to_regclass('dongxin.schema_migrations')::text AS relation",
   );
@@ -28,6 +32,12 @@ export async function assertMigrationsApplied(pool: Pool, migrations: Migration[
     'SELECT version, sha256 FROM dongxin.schema_migrations ORDER BY version',
   );
   const recorded = new Map(existing.rows.map((row) => [row.version, row.sha256.trim()]));
+  const optional = new Set(options.optionalVersions ?? []);
+  for (const version of optional) {
+    if (!migrations.some((migration) => migration.version === version)) {
+      throw new Error(`Unknown optional migration ${version}`);
+    }
+  }
   for (const version of recorded.keys()) {
     if (!migrations.some((migration) => migration.version === version)) {
       throw new Error(`Database contains unknown migration ${version}`);
@@ -35,7 +45,10 @@ export async function assertMigrationsApplied(pool: Pool, migrations: Migration[
   }
   for (const migration of migrations) {
     const previous = recorded.get(migration.version);
-    if (!previous) throw new Error(`Database migration is missing: ${migration.version}`);
+    if (!previous) {
+      if (optional.has(migration.version)) continue;
+      throw new Error(`Database migration is missing: ${migration.version}`);
+    }
     if (previous !== migration.sha256) {
       throw new Error(`Database migration checksum mismatch: ${migration.version}`);
     }

@@ -1,29 +1,34 @@
 <view class="page chat-page">
-  <view class="section section-card summary-card">
-    <text class="section-title">AI 控制</text>
-    <text class="section-subtitle">最近结果：{{lastIntent || '暂无'}}</text>
+  <view class="chat-header">
+    <view><text class="eyebrow">PRIVATE CHAT</text><text class="page-title">和小东聊聊</text></view>
+    <text wx:if="{{hasDevice}}" class="chat-device">{{deviceName}}</text>
   </view>
 
-  <scroll-view class="chat-list" scroll-y="true" scroll-with-animation="true">
-    <view
-      wx:for="{{messages}}"
-      wx:key="id"
-      class="message {{item.role === 'user' ? 'message-user' : 'message-assistant'}}"
-    >
-      <text>{{item.text}}</text>
+  <view wx:if="{{error}}" class="section error-strip">{{error}}</view>
+  <view wx:elif="{{!hasDevice}}" class="empty-state">
+    <text class="section-title">先添加你的浴霸</text>
+    <text class="section-subtitle">绑定设备后可在这里进行私人的文字对话。</text>
+    <button class="primary-btn" bindtap="goOnboarding">添加设备</button>
+  </view>
+
+  <block wx:else>
+    <scroll-view class="chat-list" scroll-y="true" scroll-with-animation="true" scroll-into-view="{{scrollTo}}">
+      <view wx:if="{{!messages.length}}" class="chat-welcome">
+        <text class="welcome-title">你好，我是小东。</text>
+        <text class="welcome-detail">今天想聊些什么？</text>
+        <view class="suggestions">
+          <button wx:for="{{suggestions}}" wx:key="*this" class="suggestion" data-text="{{item}}" bindtap="useSuggestion">{{item}}</button>
+        </view>
+      </view>
+      <view wx:for="{{messages}}" wx:key="id" id="{{item.id}}" class="message-row {{item.role === 'user' ? 'mine' : ''}}">
+        <view class="message {{item.role === 'user' ? 'message-user' : 'message-assistant'}}">{{item.text}}</view>
+      </view>
+      <view wx:if="{{sending}}" class="message-row"><view class="message message-assistant muted">正在想…</view></view>
+    </scroll-view>
+
+    <view class="chat-input-bar">
+      <input class="chat-input" value="{{inputText}}" maxlength="500" placeholder="发消息给小东" confirm-type="send" bindinput="handleInput" bindconfirm="send" />
+      <button class="send-btn" disabled="{{sending || !inputText}}" bindtap="send">发送</button>
     </view>
-  </scroll-view>
-
-  <view class="chat-input-bar">
-    <input
-      class="chat-input"
-      value="{{inputText}}"
-      placeholder="输入一句需求"
-      bindinput="handleInput"
-      confirm-type="send"
-      bindconfirm="send"
-    />
-    <button class="send-btn" loading="{{sending}}" bindtap="send">发送</button>
-  </view>
+  </block>
 </view>
-

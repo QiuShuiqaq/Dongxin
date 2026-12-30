@@ -1,0 +1,14 @@
+.step-head { display: flex; align-items: center; gap: 14rpx; }
+.step-number { flex: none; width: 42rpx; height: 42rpx; border-radius: 50%; line-height: 42rpx; background: #19765c; color: #fff; font-size: 22rpx; text-align: center; font-weight: 700; }
+.scan-btn { margin-top: 20rpx; }
+.manual-fields { margin-top: 22rpx; }
+.next-label { margin-top: 18rpx; }
+.setup-notice { margin-top: 20rpx; }
+.connect-btn { margin-top: 18rpx; }
+.wifi-status { display: block; color: #4b6c5d; font-size: 23rpx; line-height: 1.5; margin-top: 15rpx; word-break: break-all; }
+.browser-step { display: flex; align-items: center; justify-content: space-between; gap: 10rpx; border-bottom: 1rpx solid #dfe8e2; padding: 22rpx 0; color: #4d6055; font-size: 23rpx; line-height: 1.5; }
+.browser-step text { flex: 1; min-width: 0; }
+.finish-btn { margin-top: 22rpx; }
+.setup-tabs { display: flex; gap: 12rpx; margin-top: 22rpx; }
+.setup-tab { flex: 1; margin: 0; border-radius: 10rpx; background: #e9efeb; color: #65736b; font-size: 25rpx; }
+.setup-tab.active { background: #e0f0e7; color: #17654f; font-weight: 600; }

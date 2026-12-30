@@ -6,6 +6,7 @@ import {
   listPostgresVoiceTurns,
   pagePostgresDeviceVoiceTurns,
   pagePostgresVoiceSessions,
+  summarizePostgresDeviceVoiceUsage,
 } from './postgresVoice.repository.js';
 
 const sessionId = '498af7d8-47db-446a-99d5-82f2ea6080c3';
@@ -24,6 +25,18 @@ function poolWith(responses: Array<unknown[]>) {
   };
   return { pool: { query: client.query, connect: async () => client } as unknown as Pool, calls };
 }
+
+test('usage summary is device scoped and preserves incomplete cost records', async () => {
+  const fixture = poolWith([[{ turns: '2', unpriced_turns: '1', asr_requests: '2', llm_requests: '1', tts_requests: '2', asr_cost: '0.01', llm_cost: '0.02', tts_cost: '0.03', total_cost: '0.08', unattributed_cost: '0.02' }]]);
+  const result = await summarizePostgresDeviceVoiceUsage(fixture.pool, 'DX-001', '2026-11-01', '2026-11-11');
+  assert.deepEqual(fixture.calls[0]?.values, ['DX-001', '2026-11-01', '2026-11-11']);
+  assert.match(fixture.calls[0]!.sql, /s\.device_id = \$1/);
+  assert.match(fixture.calls[0]!.sql, /costIncomplete/);
+  assert.equal(result.unpricedTurns, 1);
+  assert.equal(result.totalEstimatedCostCny, 0.08);
+  assert.equal(result.unattributedEstimatedCostCny, 0.02);
+  assert.deepEqual(result.byStage.map((item) => item.requests), [2, 1, 2]);
+});
 
 test('voice text turn and session scope are committed in one transaction', async () => {
   const fixture = poolWith([[], [{ id: sessionId }], [row], []]);
@@ -109,6 +122,7 @@ test('production voice history query is filtered, paged and mapped from device t
       inputSource: 'DEVICE_TEXT', result: 'FAILED', intent: null,
       safetyDecision: null, commandStatus: null, latencyMs: 91,
       totalCny: 0.002, error: 'ASR_FAILED', externalSessionId: 'external-session-2',
+      turnId: 'pipeline-turn-1', queueLatencyMs: 32, stageLatencies: { ASR: 91, LLM: null, TTS: null },
     },
   };
   const fixture = poolWith([[{ total: '1' }], [productionRow]]);
@@ -138,6 +152,7 @@ test('production voice history query is filtered, paged and mapped from device t
     safetyDecision: null,
     commandStatus: null,
     latencyMs: 91,
+    turnId: 'pipeline-turn-1', queueLatencyMs: 32, stageLatencies: { ASR: 91, LLM: null, TTS: null },
     costCny: 0.002,
     error: 'ASR_FAILED',
     createdAt: createdAt.toISOString(),

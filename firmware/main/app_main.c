@@ -116,7 +116,11 @@ void app_main(void)
     ESP_LOGI(TAG, "[6/9] WiFi管理初始化完成");
 
     // 7. 云端通信初始化
+#if !DX_ENABLE_MQTT
     cloud_agent_init();
+#else
+    ESP_LOGI(TAG, "MQTT handles device registration, telemetry and commands; HTTP polling disabled");
+#endif
     mqtt_agent_init();
     ESP_LOGI(TAG, "[7/9] 云端通信代理初始化完成");
 

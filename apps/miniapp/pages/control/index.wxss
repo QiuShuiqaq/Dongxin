@@ -1,35 +1,10 @@
-.temperature-main {
-  color: #1366d6;
-  font-size: 46rpx;
-  font-weight: 800;
-}
-
-.temp-control {
-  display: grid;
-  grid-template-columns: 96rpx 1fr 96rpx;
-  align-items: center;
-  gap: 18rpx;
-  margin: 28rpx 0;
-}
-
-.temp-btn {
-  width: 96rpx;
-  height: 96rpx;
-  border-radius: 8rpx;
-  background: #eef4ff;
-  color: #1366d6;
-  font-size: 42rpx;
-  line-height: 96rpx;
-}
-
-.temp-value {
-  height: 96rpx;
-  border-radius: 8rpx;
-  background: #f7f9fc;
-  color: #182235;
-  font-size: 46rpx;
-  font-weight: 800;
-  line-height: 96rpx;
-  text-align: center;
-}
-
+.control-status { display: flex; align-items: center; gap: 12rpx; flex-wrap: wrap; }
+.control-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16rpx; margin-top: 18rpx; }
+.control-tile { height: 126rpx; background: #fff; border: 1rpx solid #dce7df; border-radius: 10rpx; box-sizing: border-box; padding: 18rpx 22rpx; text-align: left; margin: 0; }
+.control-tile.selected { background: #eef7f1; border-color: #a9d3ba; }
+.control-name { display: block; color: #21312a; font-size: 28rpx; font-weight: 700; line-height: 1.25; }
+.control-action { display: block; color: #667e70; font-size: 22rpx; margin-top: 10rpx; line-height: 1.25; }
+.timer-row { display: grid; grid-template-columns: 86rpx 1fr 86rpx; gap: 12rpx; align-items: center; margin: 20rpx 0; }
+.stepper { height: 86rpx; line-height: 86rpx; background: #eaf3ed; color: #17654f; border-radius: 10rpx; font-size: 38rpx; margin: 0; padding: 0; }
+.timer-value { height: 86rpx; line-height: 86rpx; background: #fff; text-align: center; border-radius: 10rpx; font-weight: 700; }
+.standby-btn { width: 100%; height: 84rpx; line-height: 84rpx; background: #f2f4f3; color: #3e4d47; border: 1rpx solid #d8e0da; border-radius: 10rpx; margin: 0; font-size: 27rpx; font-weight: 600; }

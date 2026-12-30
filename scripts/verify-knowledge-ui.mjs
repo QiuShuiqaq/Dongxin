@@ -46,7 +46,7 @@ try {
   page.on('response', async (response) => { if (response.status() >= 500) errors.push(`${response.status()} ${response.url()} ${(await response.text()).slice(0, 1200)}`); });
   await page.goto('http://127.0.0.1:3020/#knowledge', { waitUntil: 'networkidle' });
   await page.getByRole('heading', { name: '知识库', exact: true }).waitFor();
-  await page.getByText(/已发布 50 条知识 · 覆盖 \d+ 种问法/).waitFor();
+  await page.locator('.kb-summary').getByText(/已发布 \d+ 条/).waitFor();
   await page.screenshot({ path: '.artifacts/operations-knowledge-desktop.png', fullPage: true });
   await noOverflow(page);
 
@@ -76,7 +76,8 @@ try {
   const search = page.getByLabel('搜索知识');
   await search.fill('页面回归知识问题');
   let row = page.locator('tr', { hasText: '页面回归知识问题' });
-  await row.getByRole('button', { name: /^送\s*审$/ }).click();
+  await row.getByRole('button', { name: /更多操作/ }).click();
+  await page.getByRole('menuitem', { name: '送审', exact: true }).click();
   await page.getByRole('tab', { name: /待审核/ }).click();
   row = page.locator('tr', { hasText: '页面回归知识问题' });
   await row.getByRole('button', { name: '审核发布', exact: true }).click();
@@ -99,13 +100,15 @@ try {
 
   await page.getByRole('tab', { name: '知识条目', exact: true }).click();
   row = page.locator('tr', { hasText: '页面回归知识问题' });
-  await row.getByRole('button', { name: '版本记录', exact: true }).click();
+  await row.getByRole('button', { name: /更多操作/ }).click();
+  await page.getByRole('menuitem', { name: '版本记录', exact: true }).click();
   await page.getByText('版本与操作记录 · 页面回归知识问题', { exact: true }).waitFor();
   await page.locator('.kb-history-event').nth(2).waitFor();
   assert.ok((await page.locator('.kb-history-event').count()) >= 3);
   await page.locator('.ant-drawer-close').click();
-  await row.getByRole('button', { name: /^停\s*用$/ }).click();
-  await page.locator('.ant-popconfirm').getByRole('button', { name: /确.*定/ }).click();
+  await row.getByRole('button', { name: /更多操作/ }).click();
+  await page.getByRole('menuitem', { name: '停用', exact: true }).click();
+  await page.locator('.ant-modal-confirm').getByRole('button', { name: /^停\s*用$/ }).click();
   await row.getByRole('button', { name: '恢复草稿', exact: true }).waitFor();
 
   // Import the same original file by chapter, then exercise bulk review and

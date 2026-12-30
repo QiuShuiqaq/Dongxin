@@ -64,7 +64,14 @@ _Static_assert(sizeof(DX_WIFI_SETUP_PASSWORD) >= 13 &&
                "Wi-Fi setup password must contain 12-63 ASCII characters");
 #endif
 
+#if defined(CONFIG_DX_WIFI_REQUIRE_USER_PROVISIONING) && CONFIG_DX_WIFI_REQUIRE_USER_PROVISIONING && \
+    defined(CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL) && CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL
+#define DX_FIRMWARE_VERSION "1.1.7-cloud-voice-provision"
+#elif defined(CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL) && CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL
+#define DX_FIRMWARE_VERSION "1.1.6-cloud-voice-spool"
+#else
 #define DX_FIRMWARE_VERSION "1.1.0-online-voice"
+#endif
 #define DX_PROTOCOL_VERSION "1.0"
 
 /* Feature switches for the staged board bring-up. */
@@ -197,22 +204,34 @@ _Static_assert(sizeof(DX_WIFI_SETUP_PASSWORD) >= 13 &&
  * stages so a newly flashed board cannot energize every load at once.
  *   0: receive only
  *   1: light commands plus safe shutdown commands
- *   2: light, fan, ventilation and swing
+ *   2: light, fan, ventilation and swing; cloud diagnostic adds an action allowlist
  *   3: all protocol-supported loads, including heating
  */
 #define DX_SAMPLE_UART_TX_GPIO 18
 #define DX_SAMPLE_UART_RX_GPIO 19
 #define DX_SAMPLE_UART_BAUD_RATE 115200
 #define DX_ENABLE_STM32_PROTOCOL_SELF_TEST 1
-#if defined(CONFIG_DX_CLOUD_PILOT) && CONFIG_DX_CLOUD_PILOT
+#if defined(CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL) && CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL
+#if !defined(CONFIG_DX_CLOUD_PILOT) || !CONFIG_DX_CLOUD_PILOT || \
+    DX_TARGET_BOARD != DX_BOARD_C3_LICHUANG_AUDIO
+#error "Cloud diagnostic control requires the Lichuang cloud pilot"
+#endif
+#define DX_STM32_CONTROL_STAGE 2
+#elif defined(CONFIG_DX_CLOUD_PILOT) && CONFIG_DX_CLOUD_PILOT
 #define DX_STM32_CONTROL_STAGE 0
 #elif DX_TARGET_BOARD == DX_BOARD_C3_LICHUANG_AUDIO
 #define DX_STM32_CONTROL_STAGE 3
 #else
 #define DX_STM32_CONTROL_STAGE 0
 #endif
-#if defined(CONFIG_DX_CLOUD_PILOT) && CONFIG_DX_CLOUD_PILOT && DX_STM32_CONTROL_STAGE != 0
+#if defined(CONFIG_DX_CLOUD_PILOT) && CONFIG_DX_CLOUD_PILOT && \
+    (!defined(CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL) || !CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL) && \
+    DX_STM32_CONTROL_STAGE != 0
 #error "Cloud pilot must keep STM32 control receive-only"
+#endif
+#if defined(CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL) && CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL && \
+    DX_STM32_CONTROL_STAGE != 2
+#error "Cloud diagnostic control must be limited to stage 2"
 #endif
 #if defined(CONFIG_DX_CLOUD_PILOT) && CONFIG_DX_CLOUD_PILOT && \
     (DX_ENABLE_CLOUD != 1 || DX_ENABLE_SAMPLE_UART_MONITOR != 1 || \

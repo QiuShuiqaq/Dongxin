@@ -114,6 +114,9 @@ export async function addCatalogModel(vendorId: unknown, body: unknown) {
       apiKeyEnv: vendor.envName,
       timeoutMs: 15000,
       maxOutputTokens: 256,
+      ...(id === 'aliyun' && /^qwen3\.6-flash(?:-|$)/.test(modelId)
+        ? { requestBody: { enable_thinking: false } }
+        : {}),
     } satisfies ModelProvider;
     await labDataRepository.saveProviders([...providers, provider]);
   }

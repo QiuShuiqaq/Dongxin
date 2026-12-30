@@ -11,8 +11,9 @@
     "db:plan": "tsx src/cli/migrate.ts",
     "db:migrate": "tsx src/cli/migrate.ts --apply",
     "db:provision-device": "tsx src/cli/provisionDevice.ts",
+    "db:consumer-claim": "tsx src/cli/provisionConsumerClaim.ts",
     "db:retention": "tsx src/cli/retention.ts",
-    "verify:db": "node --import tsx --test src/runtime/postgres.test.ts src/runtime/migrations.test.ts src/repositories/postgresCommands.repository.test.ts src/repositories/postgresDevices.repository.test.ts src/repositories/postgresDeviceState.repository.test.ts src/repositories/postgresStateReport.repository.test.ts src/repositories/postgresEvents.repository.test.ts src/repositories/postgresLocalControl.repository.test.ts src/repositories/postgresOperations.repository.test.ts src/repositories/postgresCredentials.repository.test.ts src/repositories/postgresVoice.repository.test.ts src/repositories/postgresRetention.repository.test.ts"
+    "verify:db": "node --import tsx --test src/runtime/postgres.test.ts src/runtime/migrations.test.ts src/repositories/consumer.repository.test.ts src/repositories/postgresCommands.repository.test.ts src/repositories/postgresDevices.repository.test.ts src/repositories/postgresDeviceState.repository.test.ts src/repositories/postgresStateReport.repository.test.ts src/repositories/postgresEvents.repository.test.ts src/repositories/postgresLocalControl.repository.test.ts src/repositories/postgresOperations.repository.test.ts src/repositories/postgresCredentials.repository.test.ts src/repositories/postgresVoice.repository.test.ts src/repositories/postgresRetention.repository.test.ts"
   },
   "dependencies": {
     "@dongxin/shared": "file:../../packages/shared",

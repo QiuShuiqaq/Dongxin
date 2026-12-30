@@ -30,6 +30,7 @@ export function pruneVoiceTestSessions(sessions: VoiceTestSession[], now = Date.
 
 export async function createVoiceTestSessionRecord(input: {
   deviceId: string;
+  allowDeviceControl?: boolean;
   recordSeconds: number;
   mode: VoiceTestSession["mode"];
   asrDatasetId?: string | null;
@@ -41,6 +42,7 @@ export async function createVoiceTestSessionRecord(input: {
   const session = VoiceTestSessionSchema.parse({
     id: randomUUID(),
     deviceId: input.deviceId,
+    allowDeviceControl: input.allowDeviceControl ?? true,
     mode: input.mode,
     asrDatasetId: input.asrDatasetId ?? null,
     expectedText: input.expectedText ?? null,

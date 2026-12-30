@@ -25,10 +25,14 @@ typedef struct {
     bool constant_temperature;
     int16_t target_temperature;
     float ambient_temperature;
+    bool ambient_temperature_valid;
     uint8_t humidity;
+    bool humidity_valid;
     bool has_occupancy;
+    bool occupancy_valid;
     char fault_code[32];
     uint32_t running_minutes;
+    bool running_minutes_valid;
 } dx_device_state_t;
 
 void device_state_init(void);

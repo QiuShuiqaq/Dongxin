@@ -130,12 +130,14 @@ export function finishDeviceCommand(
 }
 
 let knowledgeSeedPromise: Promise<void> | null = null;
+const v5KnowledgePrefixes = ['dx-company-extra-', 'dx-ip-public-', 'dx-award-public-'];
+const v5KnowledgeSourceIds = new Set(['dx-ip-public', 'dx-award-public']);
 
 async function ensureInitialKnowledge(): Promise<void> {
   if (!knowledgeSeedPromise) {
     knowledgeSeedPromise = (async () => {
       const state = await readJsonFile('knowledge-seed-state.json', { applied: false, curationVersion: 0 });
-      if (state.applied && state.curationVersion >= 4) return;
+      if (state.applied && state.curationVersion >= 5) return;
       const documents = await readJsonFile<KnowledgeDocument[]>('knowledge-documents.json', []);
       if (!state.applied && !documents.length) await writeJsonFile('knowledge-documents.json', initialKnowledgeDocuments);
       else {
@@ -143,22 +145,31 @@ async function ensureInitialKnowledge(): Promise<void> {
           const seed = initialKnowledgeDocuments.find((item) => item.id === document.id);
           return (state.curationVersion ?? 0) < 2 && seed && document.updatedBy === 'initial-curation' ? { ...document, questionVariants: seed.questionVariants } : document;
         });
-        // Add only this release's new curated facts. Never recreate old entries
-        // that operators have removed, or overwrite manually edited knowledge.
-        const newIds = new Set(['dx-company-founded', 'dx-company-oem', 'dx-company-quality', 'dx-company-laboratory', 'dx-company-mes', 'dx-company-brand']);
-        if ((state.curationVersion ?? 0) < 4) initialKnowledgeDocuments.filter((seed) => seed.id.startsWith('dx-topic-')).forEach((seed) => newIds.add(seed.id));
+        // Each release adds only its own IDs, preserving later operator edits and removals.
+        const newIds = new Set<string>();
+        if ((state.curationVersion ?? 0) < 4) {
+          ['dx-company-founded', 'dx-company-oem', 'dx-company-quality', 'dx-company-laboratory', 'dx-company-mes', 'dx-company-brand']
+            .forEach((id) => newIds.add(id));
+          initialKnowledgeDocuments.filter((seed) => seed.id.startsWith('dx-topic-')).forEach((seed) => newIds.add(seed.id));
+        }
+        if ((state.curationVersion ?? 0) < 5) initialKnowledgeDocuments
+          .filter((seed) => v5KnowledgePrefixes.some((prefix) => seed.id.startsWith(prefix)))
+          .forEach((seed) => newIds.add(seed.id));
         migrated.push(...initialKnowledgeDocuments.filter((seed) => newIds.has(seed.id) && !documents.some((document) => document.id === seed.id)));
         await writeJsonFile('knowledge-documents.json', migrated);
       }
       const sources = await readJsonFile<KnowledgeSource[]>('knowledge-sources.json', initialKnowledgeSources);
-      if ((state.curationVersion ?? 0) < 4) {
-        await writeJsonFile('knowledge-sources.json', sources.map((source) => {
+      const updatedSources = (state.curationVersion ?? 0) < 4
+        ? sources.map((source) => {
           const latest = initialKnowledgeSources.find((item) => item.id === source.id);
           return ['dx-company-publicity', 'dx-ip-list', 'dx-awards-list'].includes(source.id) && source.processingStatus === 'CATALOGUED' && latest
             ? { ...source, processingStatus: latest.processingStatus, note: latest.note, scope: latest.scope } : source;
-        }));
-      }
-      await writeJsonFile('knowledge-seed-state.json', { applied: true, curationVersion: 4 });
+        }) : sources;
+      const existingSourceIds = new Set(updatedSources.map((source) => source.id));
+      const newSources = (state.curationVersion ?? 0) < 5
+        ? initialKnowledgeSources.filter((source) => v5KnowledgeSourceIds.has(source.id) && !existingSourceIds.has(source.id)) : [];
+      await writeJsonFile('knowledge-sources.json', [...updatedSources, ...newSources]);
+      await writeJsonFile('knowledge-seed-state.json', { applied: true, curationVersion: 5 });
     })().catch((error: unknown) => {
       knowledgeSeedPromise = null;
       throw error;

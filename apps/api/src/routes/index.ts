@@ -24,16 +24,20 @@ import { registerStm32LinkRoutes } from './stm32Link.routes.js';
 import { registerOperationsAiValidationRoutes } from './operationsAiValidation.routes.js';
 import { registerOperationsAiServicesRoutes } from './operationsAiServices.routes.js';
 import { registerOperationsVoiceHistoryRoutes } from './operationsVoiceHistory.routes.js';
-import { registerLabRoutes } from './lab.routes.js';
+import { registerOperationsDeviceRoutes } from './operationsDevice.routes.js';
+import { registerOperationsVoiceTestRoutes } from './operationsVoiceTests.routes.js';
+import { registerConsumerRoutes } from './consumer.routes.js';
 
 export async function registerRoutes(server: FastifyInstance): Promise<void> {
   await registerHealthRoutes(server);
   await registerAuthRoutes(server);
+  await registerConsumerRoutes(server);
   await registerConsoleRoutes(server);
   await registerOperationsAiValidationRoutes(server);
   await registerOperationsAiServicesRoutes(server);
   await registerOperationsVoiceHistoryRoutes(server);
-  await registerLabRoutes(server);
+  await registerOperationsDeviceRoutes(server);
+  await registerOperationsVoiceTestRoutes(server);
   await registerAiTestingRoutes(server);
   await registerBoardLabRoutes(server);
   await registerStm32LinkRoutes(server);

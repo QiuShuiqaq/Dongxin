@@ -24,6 +24,12 @@ static const char *TAG = "STM32_UART";
 #if DX_ENABLE_SAMPLE_UART_MONITOR
 static bool s_ready;
 static uint32_t s_network_status_requests;
+static uint32_t s_uart_bytes;
+static uint32_t s_uart_valid_frames;
+static uint32_t s_uart_rejected_frames;
+static uint32_t s_uart_ci_wake_frames;
+static uint8_t s_uart_last_wake_sequence;
+static bool s_uart_wake_seen;
 static SemaphoreHandle_t s_command_mutex;
 static SemaphoreHandle_t s_tx_mutex;
 static SemaphoreHandle_t s_ack_signal;
@@ -33,6 +39,8 @@ static bool s_ack_matches;
 static uint8_t s_pending_command;
 static uint8_t s_pending_value;
 static uint8_t s_control_revision;
+static dx_stm32_status_t s_last_status;
+static bool s_last_status_valid;
 static bool s_ci_sequence_seen;
 static uint8_t s_ci_last_sequence;
 static uint8_t s_ci_last_event_type;
@@ -41,6 +49,15 @@ static TickType_t s_ci_last_tick;
 static uint8_t s_wifi_setup_last_sequence;
 static TickType_t s_wifi_setup_last_tick;
 static bool s_wifi_setup_sequence_seen;
+static bool s_status_seen;
+static TickType_t s_last_status_tick;
+static bool s_status_trace_seen;
+static TickType_t s_last_status_trace_tick;
+static bool s_occupancy_baseline_valid;
+static bool s_last_occupancy;
+static bool s_occupancy_sequence_seen;
+static uint8_t s_last_occupancy_sequence;
+static TickType_t s_last_occupancy_event_tick;
 #if defined(CONFIG_DX_WIFI_PROVISIONING) && CONFIG_DX_WIFI_PROVISIONING
 static TaskHandle_t s_wifi_setup_task;
 static void wifi_setup_task(void *arg);
@@ -53,12 +70,14 @@ static void log_status_frame(
     const dx_stm32_status_t *status
 );
 static bool apply_status_to_device_state(const dx_stm32_status_t *status);
+static void expire_sensor_state_if_stale(TickType_t now);
 static bool status_matches_request(
     const dx_stm32_status_t *status,
     uint8_t command,
     uint8_t value
 );
 static esp_err_t write_frame(const uint8_t frame[DX_STM32_FRAME_SIZE]);
+static esp_err_t verify_air_path_action(const dx_stm32_command_request_t *request);
 static esp_err_t map_action_to_request(
     const char *code,
     const char *value,
@@ -254,6 +273,11 @@ esp_err_t sample_uart_monitor_execute_action(
 
     while (xSemaphoreTake(s_ack_signal, 0) == pdTRUE) {
     }
+    err = verify_air_path_action(&request);
+    if (err != ESP_OK) {
+        xSemaphoreGive(s_command_mutex);
+        return err;
+    }
     portENTER_CRITICAL(&s_ack_lock);
     if (expected_revision >= 0 && expected_revision != s_control_revision) {
         portEXIT_CRITICAL(&s_ack_lock);
@@ -331,13 +355,31 @@ static void monitor_task(void *arg)
     (void)arg;
     dx_stm32_stream_parser_t parser;
     dx_stm32_stream_parser_init(&parser);
+    TickType_t last_summary_tick = xTaskGetTickCount() - pdMS_TO_TICKS(45000);
 
     while (true) {
         uint8_t chunk[64];
         int received = uart_read_bytes(UART_NUM_1, chunk, sizeof(chunk), pdMS_TO_TICKS(250));
+        const TickType_t now = xTaskGetTickCount();
+        expire_sensor_state_if_stale(now);
+        if ((TickType_t)(now - last_summary_tick) >= pdMS_TO_TICKS(60000)) {
+            const dx_voice_diagnostic_t report = {
+                .stage = "UART_SUMMARY",
+                .uart_bytes = s_uart_bytes,
+                .valid_frames = s_uart_valid_frames,
+                .rejected_frames = s_uart_rejected_frames,
+                .ci_wake_frames = s_uart_ci_wake_frames,
+                .has_uart_counters = true,
+                .wake_sequence = s_uart_last_wake_sequence,
+                .has_wake_sequence = s_uart_wake_seen,
+            };
+            (void)mqtt_agent_report_voice_diagnostic(&report);
+            last_summary_tick = now;
+        }
         if (received <= 0) {
             continue;
         }
+        s_uart_bytes += (uint32_t)received;
 
         for (int index = 0; index < received; index++) {
             uint8_t frame[DX_STM32_FRAME_SIZE];
@@ -347,9 +389,11 @@ static void monitor_task(void *arg)
                 frame
             );
             if (result == DX_STM32_FEED_FRAME_READY) {
+                s_uart_valid_frames++;
                 handle_status_frame(frame);
             } else if (result == DX_STM32_FEED_FRAME_REJECTED &&
                        (parser.rejected_frames == 1U || parser.rejected_frames % 10U == 0U)) {
+                s_uart_rejected_frames = parser.rejected_frames;
                 ESP_LOGW(
                     TAG,
                     "Invalid STM32 frame discarded (frames=%lu bytes=%lu)",
@@ -367,6 +411,8 @@ static void monitor_task(void *arg)
                     parser.rejected_frames,
                     parser.discarded_bytes
                 );
+            } else if (result == DX_STM32_FEED_FRAME_REJECTED) {
+                s_uart_rejected_frames = parser.rejected_frames;
             }
         }
     }
@@ -380,8 +426,20 @@ static void handle_status_frame(const uint8_t frame[DX_STM32_FRAME_SIZE])
         return;
     }
 
+    const TickType_t now = xTaskGetTickCount();
+    if (!s_status_seen || (TickType_t)(now - s_last_status_tick) >= pdMS_TO_TICKS(90000)) {
+        s_occupancy_baseline_valid = false;
+    }
+    s_status_seen = true;
+    s_last_status_tick = now;
+    if (!status.sensor_extension_valid || !status.occupancy_valid) {
+        s_occupancy_baseline_valid = false;
+    }
+
     portENTER_CRITICAL(&s_ack_lock);
     s_control_revision = status.control_revision;
+    s_last_status = status;
+    s_last_status_valid = true;
     portEXIT_CRITICAL(&s_ack_lock);
 
     if (status.wifi_setup_requested) {
@@ -405,7 +463,46 @@ static void handle_status_frame(const uint8_t frame[DX_STM32_FRAME_SIZE])
         return;
     }
 
+    if (status.command == DX_STM32_OCCUPANCY_EVENT_COMMAND) {
+        if (!status.occupancy_edge_event) {
+            ESP_LOGW(TAG, "Rejected malformed STM32 occupancy edge");
+            return;
+        }
+        const bool new_edge = s_occupancy_baseline_valid &&
+            s_last_occupancy != status.has_occupancy;
+        const bool duplicate_sequence = s_occupancy_sequence_seen &&
+            s_last_occupancy_sequence == status.occupancy_sequence &&
+            (TickType_t)(now - s_last_occupancy_event_tick) < pdMS_TO_TICKS(5000);
+        s_occupancy_baseline_valid = true;
+        s_last_occupancy = status.has_occupancy;
+        if (!duplicate_sequence) {
+            s_occupancy_sequence_seen = true;
+            s_last_occupancy_sequence = status.occupancy_sequence;
+            s_last_occupancy_event_tick = now;
+            if (new_edge && mqtt_agent_is_connected()) {
+                const esp_err_t err = mqtt_agent_report_occupancy_event(&status);
+                if (err != ESP_OK) {
+                    ESP_LOGW(TAG, "Occupancy edge report failed: %s", esp_err_to_name(err));
+                }
+            }
+        }
+        if (apply_status_to_device_state(&status) && mqtt_agent_is_connected()) {
+            (void)mqtt_agent_report_state();
+        }
+        return;
+    }
+
+    if (status.sensor_extension_valid && status.occupancy_valid) {
+        s_occupancy_baseline_valid = true;
+        s_last_occupancy = status.has_occupancy;
+    }
+
     if (status.ci_event_type != DX_STM32_CI_EVENT_NONE) {
+        if (status.ci_event_type == DX_STM32_CI_EVENT_WAKE) {
+            s_uart_ci_wake_frames++;
+            s_uart_last_wake_sequence = status.ci_event_sequence;
+            s_uart_wake_seen = true;
+        }
         /* A repeated UART event is not a second user utterance. Allow the same
          * 8-bit sequence after a long gap so an STM32 reset does not hide it. */
         const TickType_t now = xTaskGetTickCount();
@@ -423,12 +520,27 @@ static void handle_status_frame(const uint8_t frame[DX_STM32_FRAME_SIZE])
         s_ci_last_event_type = status.ci_event_type;
         s_ci_last_semantic_id = status.ci_semantic_id;
         s_ci_last_tick = now;
-        voice_engine_on_ci_event(status.ci_event_type);
-        (void)mqtt_agent_report_stm32_link(
+        if (status.ci_event_type == DX_STM32_CI_EVENT_WAKE) {
+            const dx_voice_diagnostic_t report = {
+                .stage = "CI_WAKE_RX",
+                .wake_sequence = status.ci_event_sequence,
+                .has_wake_sequence = true,
+            };
+            (void)mqtt_agent_report_voice_diagnostic(&report);
+        }
+        ESP_LOGI(TAG, "STM32 CI event received: type=%s semantic=%u sequence=%u",
+                 status.ci_event_type == DX_STM32_CI_EVENT_WAKE ? "WAKE" : "LOCAL_APPLIED",
+                 (unsigned)status.ci_semantic_id, (unsigned)status.ci_event_sequence);
+        voice_engine_on_ci_event(status.ci_event_type, status.ci_event_sequence);
+        const esp_err_t trace_result = mqtt_agent_report_stm32_link(
             "RX", status.ci_event_type == DX_STM32_CI_EVENT_WAKE ? "CI_WAKE" : "CI_LOCAL_APPLIED",
             frame, DX_STM32_FRAME_SIZE, &status, true, "OBSERVED", 0, 0
         );
-        (void)mqtt_agent_report_ci_event(&status);
+        const esp_err_t event_result = mqtt_agent_report_ci_event(&status);
+        if (trace_result != ESP_OK || event_result != ESP_OK) {
+            ESP_LOGW(TAG, "CI event cloud report: trace=%s event=%s",
+                     esp_err_to_name(trace_result), esp_err_to_name(event_result));
+        }
         if (apply_status_to_device_state(&status) && mqtt_agent_is_connected()) {
             (void)mqtt_agent_report_state();
         }
@@ -475,18 +587,24 @@ static void handle_status_frame(const uint8_t frame[DX_STM32_FRAME_SIZE])
     }
     portEXIT_CRITICAL(&s_ack_lock);
 
-    log_status_frame(frame, &status);
-    (void)mqtt_agent_report_stm32_link(
-        "RX",
-        pending_command ? (ack_matches ? "COMMAND_ACK" : "COMMAND_ACK_MISMATCH") : "STATUS",
-        frame,
-        DX_STM32_FRAME_SIZE,
-        &status,
-        true,
-        pending_command ? (ack_matches ? "APPLIED" : "STATE_MISMATCH") : "OBSERVED",
-        0,
-        0
-    );
+    const bool report_trace = pending_command || !s_status_trace_seen ||
+        (TickType_t)(now - s_last_status_trace_tick) >= pdMS_TO_TICKS(60000);
+    if (report_trace) {
+        s_status_trace_seen = true;
+        s_last_status_trace_tick = now;
+        log_status_frame(frame, &status);
+        (void)mqtt_agent_report_stm32_link(
+            "RX",
+            pending_command ? (ack_matches ? "COMMAND_ACK" : "COMMAND_ACK_MISMATCH") : "STATUS",
+            frame,
+            DX_STM32_FRAME_SIZE,
+            &status,
+            true,
+            pending_command ? (ack_matches ? "APPLIED" : "STATE_MISMATCH") : "OBSERVED",
+            0,
+            0
+        );
+    }
 
     if (apply_status_to_device_state(&status) && mqtt_agent_is_connected()) {
         esp_err_t err = mqtt_agent_report_state();
@@ -545,6 +663,51 @@ static esp_err_t write_frame(const uint8_t frame[DX_STM32_FRAME_SIZE])
     return err;
 }
 
+static esp_err_t verify_air_path_action(const dx_stm32_command_request_t *request)
+{
+    const bool fan_off = request->command == DX_STM32_COMMAND_FAN && request->value == 0U;
+    const bool ventilation_on = request->command == DX_STM32_COMMAND_VENTILATION && request->value == 1U;
+    const bool swing_on = request->command == DX_STM32_COMMAND_SWING && request->value == 1U;
+    if (!fan_off && !ventilation_on && !swing_on) return ESP_OK;
+
+    dx_stm32_command_request_t query = { .command = DX_STM32_COMMAND_STATUS, .value = 0U };
+    uint8_t query_frame[DX_STM32_FRAME_SIZE];
+    if (!dx_stm32_build_command_frame(&query, query_frame)) return ESP_ERR_INVALID_ARG;
+
+    portENTER_CRITICAL(&s_ack_lock);
+    s_ack_matches = false;
+    s_ack_pending = true;
+    s_pending_command = DX_STM32_COMMAND_STATUS;
+    s_pending_value = 0U;
+    portEXIT_CRITICAL(&s_ack_lock);
+
+    esp_err_t err = write_frame(query_frame);
+    if (err == ESP_OK && xSemaphoreTake(s_ack_signal, pdMS_TO_TICKS(DX_STM32_ACK_TIMEOUT_MS)) != pdTRUE) {
+        err = ESP_ERR_TIMEOUT;
+    }
+    dx_stm32_status_t current;
+    bool matched;
+    portENTER_CRITICAL(&s_ack_lock);
+    matched = s_ack_matches && s_last_status_valid &&
+        s_last_status.command == DX_STM32_COMMAND_STATUS;
+    current = s_last_status;
+    s_ack_pending = false;
+    portEXIT_CRITICAL(&s_ack_lock);
+    if (err != ESP_OK) return err;
+    if (!matched) return ESP_ERR_INVALID_RESPONSE;
+
+    const bool heating = current.heater_weak || current.heater_strong || current.dry;
+    if ((fan_off || ventilation_on) && heating) {
+        ESP_LOGW(TAG, "Air-path command blocked while heating or drying");
+        return ESP_ERR_NOT_ALLOWED;
+    }
+    if (swing_on && !current.fan && !current.ventilation && !heating) {
+        ESP_LOGW(TAG, "Swing command blocked without active airflow");
+        return ESP_ERR_NOT_ALLOWED;
+    }
+    return ESP_OK;
+}
+
 static esp_err_t map_action_to_request(
     const char *code,
     const char *value,
@@ -593,7 +756,7 @@ static esp_err_t map_action_to_request(
         request->value = 0U;
         return ESP_OK;
     } else if (strcmp(code, "timer") == 0) {
-        if (strcmp(value, "set") != 0 || duration_minutes < 0 || duration_minutes > 120) {
+        if (strcmp(value, "set") != 0 || duration_minutes < 1 || duration_minutes > 120) {
             return ESP_ERR_INVALID_ARG;
         }
         request->command = DX_STM32_COMMAND_TIMER;
@@ -683,7 +846,16 @@ static bool apply_status_to_device_state(const dx_stm32_status_t *status)
     next.heater = status->heater_strong
         ? DX_HEATER_STRONG
         : (status->heater_weak ? DX_HEATER_WEAK : DX_HEATER_OFF);
-    next.ambient_temperature = (float)status->temperature_celsius;
+    next.ambient_temperature_valid = status->sensor_extension_valid
+        ? status->temperature_valid : status->temperature_celsius <= 80U;
+    next.ambient_temperature = next.ambient_temperature_valid
+        ? (float)status->temperature_celsius : 0.0f;
+    next.humidity_valid = status->sensor_extension_valid && status->humidity_valid;
+    next.humidity = next.humidity_valid ? status->humidity_percent : 0U;
+    next.occupancy_valid = status->sensor_extension_valid && status->occupancy_valid;
+    next.has_occupancy = next.occupancy_valid && status->has_occupancy;
+    next.running_minutes_valid = status->sensor_extension_valid && status->running_minutes_valid;
+    next.running_minutes = next.running_minutes_valid ? status->running_minutes : 0U;
     next.power = next.light || next.ventilation || next.fan || next.swing ||
         next.dry || next.heater != DX_HEATER_OFF;
 
@@ -694,7 +866,14 @@ static bool apply_status_to_device_state(const dx_stm32_status_t *status)
         next.swing != current.swing ||
         next.dry != current.dry ||
         next.heater != current.heater ||
-        next.ambient_temperature != current.ambient_temperature;
+        next.ambient_temperature != current.ambient_temperature ||
+        next.ambient_temperature_valid != current.ambient_temperature_valid ||
+        next.humidity != current.humidity ||
+        next.humidity_valid != current.humidity_valid ||
+        next.has_occupancy != current.has_occupancy ||
+        next.occupancy_valid != current.occupancy_valid ||
+        next.running_minutes != current.running_minutes ||
+        next.running_minutes_valid != current.running_minutes_valid;
     if (!changed) {
         return false;
     }
@@ -704,5 +883,29 @@ static bool apply_status_to_device_state(const dx_stm32_status_t *status)
     }
     ESP_LOGI(TAG, "Unified device state synchronized from STM32");
     return true;
+}
+
+static void expire_sensor_state_if_stale(TickType_t now)
+{
+    if (!s_status_seen || (TickType_t)(now - s_last_status_tick) < pdMS_TO_TICKS(90000)) {
+        return;
+    }
+    s_status_seen = false;
+    s_occupancy_baseline_valid = false;
+    dx_device_state_t state;
+    if (device_state_get(&state) != ESP_OK) return;
+    if (!state.ambient_temperature_valid && !state.humidity_valid &&
+        !state.occupancy_valid && !state.running_minutes_valid) return;
+    state.ambient_temperature_valid = false;
+    state.humidity_valid = false;
+    state.occupancy_valid = false;
+    state.running_minutes_valid = false;
+    state.ambient_temperature = 0.0f;
+    state.humidity = 0U;
+    state.has_occupancy = false;
+    state.running_minutes = 0U;
+    if (device_state_update(&state) == ESP_OK && mqtt_agent_is_connected()) {
+        (void)mqtt_agent_report_state();
+    }
 }
 #endif

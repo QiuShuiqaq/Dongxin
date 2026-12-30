@@ -1,49 +1,42 @@
 <view class="page">
-  <view wx:if="{{error}}" class="section section-card">
-    <text>{{error}}</text>
-    <button class="ghost-btn mini-btn" bindtap="loadData">重试</button>
-  </view>
-  <view wx:if="{{state}}" class="section section-card">
-    <view class="row-between">
-      <view>
-        <text class="section-title">设备控制</text>
-        <text class="section-subtitle">{{state.isOnline ? '当前在线' : '当前离线'}} · {{state.faultCode ? '故障 ' + state.faultCode : '无故障'}}</text>
-      </view>
-      <text class="temperature-main">{{state.targetTemperature || targetTemperature}}℃</text>
-    </view>
-    <view class="divider"></view>
-    <view class="tag-row">
-      <text wx:if="{{!modeTags.length}}" class="tag">无运行模式</text>
-      <text wx:for="{{modeTags}}" wx:key="*this" class="tag tag-ok">{{item}}</text>
-    </view>
-  </view>
+  <text class="eyebrow">设备控制</text>
+  <text class="page-title">{{deviceName || '浴霸'}}</text>
 
-  <view wx:if="{{state}}" class="section section-card">
-    <text class="section-title">温度</text>
-    <view class="temp-control">
-      <button class="temp-btn" bindtap="decreaseTemp">-</button>
-      <text class="temp-value">{{targetTemperature}}℃</text>
-      <button class="temp-btn" bindtap="increaseTemp">+</button>
+  <view wx:if="{{loading}}" class="section-subtitle section">正在读取实时状态…</view>
+  <view wx:elif="{{error}}" class="section error-strip">{{error}}</view>
+  <view wx:else>
+    <view class="section control-status">
+      <text class="pill {{online ? '' : 'offline'}}">{{online ? '设备在线' : '设备离线'}}</text>
+      <text wx:if="{{state.faultCode}}" class="pill warning">故障 {{state.faultCode}}</text>
+      <text wx:if="{{state.targetTemperature !== null &amp;&amp; state.targetTemperature !== undefined}}" class="muted">设定 {{state.targetTemperature}}°C</text>
     </view>
-    <button class="primary-btn" bindtap="applyTemperature">设置温度</button>
-  </view>
+    <view wx:if="{{!online}}" class="section notice-strip">离线时不下发远程命令。本地固定词和墙面控制仍可使用。</view>
+    <view wx:if="{{online &amp;&amp; !canControl}}" class="section notice-strip">设备在线，但当前固件没有开放远程控制。</view>
 
-  <view wx:if="{{state}}" wx:for="{{commandGroups}}" wx:key="title" class="section section-card">
-    <text class="section-title">{{item.title}}</text>
-    <view class="divider"></view>
-    <view class="cmd-grid">
-      <view
-        wx:for="{{item.commands}}"
-        wx:for-item="cmd"
-        wx:key="intent"
-        class="cmd-btn"
-        data-intent="{{cmd.intent}}"
-        bindtap="handleCommand"
-      >
-        <text class="cmd-mark">{{cmd.mark}}</text>
-        <text class="cmd-text">{{cmd.label}}</text>
+    <view wx:for="{{groups}}" wx:key="title" class="section">
+      <text class="section-title">{{item.title}}</text>
+      <view class="control-grid">
+        <button wx:for="{{item.options}}" wx:for-item="option" wx:key="intent" class="control-tile {{option.selected ? 'selected' : ''}}" data-intent="{{option.intent}}" disabled="{{busy || !canControl}}" bindtap="handleControl">
+          <text class="control-name">{{option.label}}</text>
+          <text class="control-action">{{option.action}}</text>
+        </button>
       </view>
     </view>
+
+    <view wx:if="{{canSetTimer}}" class="section">
+      <text class="section-title">定时关闭</text>
+      <view class="timer-row">
+        <button class="stepper" disabled="{{busy || !canControl}}" bindtap="decreaseTimer">−</button>
+        <text class="timer-value">{{timerMinutes}} 分钟</text>
+        <button class="stepper" disabled="{{busy || !canControl}}" bindtap="increaseTimer">+</button>
+      </view>
+      <button class="secondary-btn" disabled="{{busy || !canControl}}" bindtap="applyTimer">设置定时</button>
+    </view>
+
+    <view wx:if="{{canStandby}}" class="section">
+      <button class="standby-btn" data-intent="STANDBY" disabled="{{busy || !canControl}}" bindtap="handleControl">待机 / 全部关闭</button>
+    </view>
+
+    <view wx:if="{{!groups.length &amp;&amp; !canStandby &amp;&amp; !canSetTimer}}" class="section notice-strip">这台设备尚未开放远程控制能力。</view>
   </view>
 </view>
-

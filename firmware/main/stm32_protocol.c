@@ -22,6 +22,16 @@ enum {
     FRAME_STATUS = 10,
     FRAME_REMAINING_MINUTES = 11,
     FRAME_EXTENDED_STATUS = 12,
+    FRAME_SENSOR_MARKER = 18,
+    FRAME_SENSOR_VERSION = 19,
+    FRAME_SENSOR_VALID = 20,
+    FRAME_HUMIDITY = 21,
+    FRAME_OCCUPANCY = 22,
+    FRAME_OCCUPANCY_SEQUENCE = 23,
+    FRAME_SENSOR_INSTALLED = 24,
+    FRAME_SENSOR_FAULTED = 25,
+    FRAME_RUNNING_MINUTES_LO = 26,
+    FRAME_RUNNING_MINUTES_HI = 27,
     FRAME_NETWORK_STATUS = 28,
     FRAME_CHECKSUM = 29,
     FRAME_TAIL_0 = 30,
@@ -87,9 +97,11 @@ bool dx_stm32_decode_status_frame(
     out_status->network_control_enabled = (extended_status & 0x02U) != 0;
     out_status->control_revision = frame[17];
     if (frame[FRAME_COMMAND] == DX_STM32_CI_EVENT_COMMAND && frame[13] == 0xC1U &&
-        (frame[14] == DX_STM32_CI_EVENT_WAKE || frame[14] == DX_STM32_CI_EVENT_LOCAL_APPLIED) &&
-        (frame[15] == 1U || frame[15] == 2U || frame[15] == 3U ||
-         frame[15] == 8U || frame[15] == 9U || frame[15] == 10U || frame[15] == 11U)) {
+        frame[FRAME_VALUE] == frame[14] &&
+        ((frame[14] == DX_STM32_CI_EVENT_WAKE && frame[15] == 1U) ||
+         (frame[14] == DX_STM32_CI_EVENT_LOCAL_APPLIED &&
+          (frame[15] == 2U || frame[15] == 3U || frame[15] == 8U ||
+           frame[15] == 9U || frame[15] == 10U || frame[15] == 11U)))) {
         out_status->ci_event_type = frame[14];
         out_status->ci_semantic_id = frame[15];
         out_status->ci_event_sequence = frame[16];
@@ -99,6 +111,38 @@ bool dx_stm32_decode_status_frame(
         frame[15] == 0U && frame[16] != 0U) {
         out_status->wifi_setup_requested = true;
         out_status->wifi_setup_sequence = frame[16];
+    }
+    if (frame[FRAME_SENSOR_MARKER] == 0x53U &&
+        frame[FRAME_SENSOR_VERSION] == 1U &&
+        (frame[FRAME_SENSOR_VALID] & 0xF0U) == 0U &&
+        (frame[FRAME_SENSOR_INSTALLED] & 0xF8U) == 0U &&
+        (frame[FRAME_SENSOR_FAULTED] & 0xF8U) == 0U) {
+        const uint8_t valid = frame[FRAME_SENSOR_VALID];
+        const uint8_t installed = frame[FRAME_SENSOR_INSTALLED];
+        const uint8_t faulted = frame[FRAME_SENSOR_FAULTED];
+        out_status->sensor_extension_valid = true;
+        out_status->sensors_installed = installed;
+        out_status->sensors_faulted = faulted;
+        out_status->temperature_valid = (valid & 0x01U) != 0U &&
+            (installed & 0x01U) != 0U && (faulted & 0x01U) == 0U &&
+            frame[FRAME_TEMPERATURE] <= 80U;
+        out_status->humidity_valid = (valid & 0x02U) != 0U &&
+            (installed & 0x02U) != 0U && (faulted & 0x02U) == 0U &&
+            frame[FRAME_HUMIDITY] <= 100U;
+        out_status->occupancy_valid = (valid & 0x04U) != 0U &&
+            (installed & 0x04U) != 0U && (faulted & 0x04U) == 0U &&
+            frame[FRAME_OCCUPANCY] <= 1U;
+        out_status->running_minutes = (uint16_t)frame[FRAME_RUNNING_MINUTES_LO] |
+            ((uint16_t)frame[FRAME_RUNNING_MINUTES_HI] << 8);
+        out_status->running_minutes_valid = (valid & 0x08U) != 0U &&
+            out_status->running_minutes != UINT16_MAX;
+        out_status->humidity_percent = frame[FRAME_HUMIDITY];
+        out_status->has_occupancy = frame[FRAME_OCCUPANCY] == 1U;
+        out_status->occupancy_sequence = frame[FRAME_OCCUPANCY_SEQUENCE];
+        out_status->occupancy_edge_event =
+            frame[FRAME_COMMAND] == DX_STM32_OCCUPANCY_EVENT_COMMAND &&
+            out_status->occupancy_valid &&
+            frame[FRAME_VALUE] == frame[FRAME_OCCUPANCY];
     }
     return true;
 }
@@ -131,7 +175,7 @@ bool dx_stm32_command_value_is_valid(const dx_stm32_command_request_t *request)
             return (request->value == 1U || request->value == 2U) &&
                 request->beep_count > 0U;
         case DX_STM32_COMMAND_TIMER:
-            return request->value <= 120U;
+            return request->value >= 1U && request->value <= 120U;
         case DX_STM32_COMMAND_RESET_NETWORK:
             return request->value == 0x0AU;
         default:

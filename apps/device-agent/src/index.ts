@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { fileURLToPath } from "node:url";
@@ -7,12 +7,18 @@ import { mkdir, readFile, readdir, rename, stat, writeFile } from "node:fs/promi
 import { SerialPort } from "serialport";
 import { StringDecoder } from "node:string_decoder";
 import { CiV1FrameProbe } from "./ciSerial.ts";
+import {
+  allowedHost, allowedOrigin, isCloudFlashAction, operationsOrigins,
+  provisioningSummary, validBearer, validateCloudFlashConfirmation,
+} from "./agentSecurity.ts";
 
 const host = "127.0.0.1";
 const port = Number(process.env.DX_DEVICE_AGENT_PORT || 3066);
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const flashScript = resolve(projectRoot, "firmware/build-and-flash.ps1");
+const provisioningHeader = resolve(projectRoot, "firmware/main/device_provisioning.h");
 const ciRecordsDirectory = resolve(projectRoot, ".artifacts/ci1302-monitor");
+const pairingToken = randomBytes(32).toString("hex");
 const configuredOrigins = (process.env.DX_DEVICE_AGENT_ORIGINS || "")
   .split(",")
   .map((item) => item.trim())
@@ -20,13 +26,15 @@ const configuredOrigins = (process.env.DX_DEVICE_AGENT_ORIGINS || "")
 const allowedOrigins = new Set([
   "http://127.0.0.1:3010",
   "http://localhost:3010",
+  ...operationsOrigins,
   ...configuredOrigins,
 ]);
 
 type BoardId = "lichuang-c3-audio" | "esp32-c3-supermini" | "ci1302";
-type JobAction = "BUILD" | "FLASH" | "BUILD_FLASH" | "MONITOR" | "CI_MONITOR";
+type JobAction = "BUILD" | "FLASH" | "BUILD_FLASH" | "MONITOR" | "CI_MONITOR"
+  | "CLOUD_BUILD_FLASH" | "PROVISION_BUILD_FLASH" | "CLOUD_DIAGNOSTIC_BUILD_FLASH";
 type CiMonitorMode = "UART1_PROTOCOL" | "UART0_LOG";
-type JobStatus = "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED";
+type JobStatus = "RUNNING" | "STOPPING" | "SUCCEEDED" | "FAILED" | "CANCELLED";
 type LogStream = "SYSTEM" | "STDOUT" | "STDERR" | "SERIAL";
 
 interface AgentJob {
@@ -47,6 +55,7 @@ interface AgentJob {
 let activeJob: AgentJob | null = null;
 let childProcess: ChildProcessWithoutNullStreams | null = null;
 let serialMonitor: SerialPort | null = null;
+let jobCreationPending = false;
 const savedCiRecords = new WeakSet<AgentJob>();
 
 class InputError extends Error {}
@@ -58,6 +67,10 @@ const server = createServer(async (request, response) => {
       response.writeHead(204).end();
       return;
     }
+    if (!validBearer(request.headers.authorization, pairingToken)) {
+      sendJson(response, 401, { message: "请输入本机烧录助手启动时显示的配对令牌" });
+      return;
+    }
 
     const url = new URL(request.url || "/", `http://${host}:${port}`);
     if (request.method === "GET" && url.pathname === "/health") {
@@ -66,7 +79,7 @@ const server = createServer(async (request, response) => {
         version: "0.1.0",
         host,
         projectRoot,
-        activeJobId: activeJob?.status === "RUNNING" ? activeJob.id : null,
+        activeJobId: activeJob?.status === "RUNNING" || activeJob?.status === "STOPPING" ? activeJob.id : null,
       });
       return;
     }
@@ -81,6 +94,25 @@ const server = createServer(async (request, response) => {
         }))
         .sort((left, right) => left.path.localeCompare(right.path));
       sendJson(response, 200, ports);
+      return;
+    }
+    if (request.method === "GET" && url.pathname === "/api/flash/config") {
+      const identity = await readProvisioningIdentity();
+      sendJson(response, 200, {
+        deviceId: identity?.deviceId ?? null,
+        model: identity?.model ?? null,
+        privateHeaderPresent: identity !== null,
+        boardId: "lichuang-c3-audio",
+        gateway: "https://api.zjdongxin.net",
+        mqtt: "mqtts://api.zjdongxin.net:8883",
+        controlStage: 0,
+        profiles: ["CLOUD_BUILD_FLASH", "PROVISION_BUILD_FLASH", "CLOUD_DIAGNOSTIC_BUILD_FLASH"],
+        profileControlStages: {
+          CLOUD_BUILD_FLASH: 0,
+          PROVISION_BUILD_FLASH: 0,
+          CLOUD_DIAGNOSTIC_BUILD_FLASH: 2,
+        },
+      });
       return;
     }
     if (request.method === "GET" && url.pathname === "/api/jobs/current") {
@@ -102,19 +134,41 @@ const server = createServer(async (request, response) => {
       return;
     }
     if (request.method === "POST" && url.pathname === "/api/jobs") {
-      if (activeJob?.status === "RUNNING" || serialMonitor !== null) {
+      if (jobCreationPending || activeJob?.status === "RUNNING" || activeJob?.status === "STOPPING"
+        || childProcess !== null || serialMonitor !== null) {
         sendJson(response, 409, { message: "已有本机任务正在执行，请先停止或等待完成" });
         return;
       }
+      jobCreationPending = true;
+      try {
       const body = await readJsonBody(request);
       const action = parseAction(body.action);
       const boardId = parseBoard(body.boardId);
+      if (operationsOrigins.has(request.headers.origin!) && !isCloudFlashAction(action)) {
+        sendJson(response, 403, { message: "运维平台只允许烧录已核准的云端固件" });
+        return;
+      }
+      if (isCloudFlashAction(action) && boardId !== "lichuang-c3-audio") {
+        sendJson(response, 400, { message: "云端固件仅支持立创 ESP32-C3 音频板" });
+        return;
+      }
       if ((action === "CI_MONITOR") !== (boardId === "ci1302")) {
         sendJson(response, 400, { message: "CI1302 只允许只读监听，C3 烧录任务不能使用 CI1302 板型" });
         return;
       }
       const monitorMode = action === "CI_MONITOR" ? parseCiMonitorMode(body.monitorMode) : null;
       const serialPath = action === "BUILD" ? null : parsePort(body.port);
+      if (isCloudFlashAction(action)) {
+        const identity = await readProvisioningIdentity();
+        if (!identity || identity.model !== "DX-AI-BATH-C3-LICHUANG-AUDIO") {
+          sendJson(response, 409, { message: "本机缺少有效的单设备云固件配置，不能烧录" });
+          return;
+        }
+        if (!validateCloudFlashConfirmation(body, identity.deviceId, serialPath!)) {
+          sendJson(response, 400, { message: "设备编号、串口或现场确认与本机配置不一致" });
+          return;
+        }
+      }
       if (serialPath && !(await portExists(serialPath))) {
         sendJson(response, 400, { message: `串口 ${serialPath} 不存在，请重新检测设备` });
         return;
@@ -139,6 +193,9 @@ const server = createServer(async (request, response) => {
       else void startFirmwareJob(job);
       sendJson(response, 202, job);
       return;
+      } finally {
+        jobCreationPending = false;
+      }
     }
 
     const stopMatch = url.pathname.match(/^\/api\/jobs\/([0-9a-f-]+)\/stop$/i);
@@ -163,7 +220,17 @@ const server = createServer(async (request, response) => {
 server.listen(port, host, () => {
   console.log(`[device-agent] ready at http://${host}:${port}`);
   console.log(`[device-agent] project ${projectRoot}`);
+  console.log(`[device-agent] local pairing token (enter only in operations browser): ${pairingToken}`);
 });
+
+async function readProvisioningIdentity(): Promise<ReturnType<typeof provisioningSummary>> {
+  try {
+    return provisioningSummary(await readFile(provisioningHeader, "utf8"));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
+}
 
 async function startFirmwareJob(job: AgentJob): Promise<void> {
   if (job.action === "MONITOR" || job.action === "CI_MONITOR") {
@@ -193,7 +260,11 @@ async function startFirmwareJob(job: AgentJob): Promise<void> {
   pipeOutput(child.stderr, job, "STDERR");
   child.on("error", (error) => finishJob(job, "FAILED", null, error.message));
   child.on("close", (exitCode) => {
-    childProcess = null;
+    if (childProcess === child) childProcess = null;
+    if (job.status === "STOPPING") {
+      finishStoppedJob(job, exitCode);
+      return;
+    }
     if (job.status !== "RUNNING") return;
     finishJob(
       job,
@@ -242,18 +313,21 @@ async function startSerialMonitor(job: AgentJob, serialPath: string): Promise<vo
     if (monitor.isOpen) monitor.close();
     else {
       if (serialMonitor === monitor) serialMonitor = null;
+      if (job.status === "STOPPING") finishStoppedJob(job, null);
       if (job.action === "CI_MONITOR") void persistCiRecord(job);
     }
   });
   monitor.on("close", () => {
     if (lineBuffer) appendLog(job, "SERIAL", lineBuffer);
     if (serialMonitor === monitor) serialMonitor = null;
+    if (job.status === "STOPPING") finishStoppedJob(job, 0);
     if (job.status === "RUNNING") finishJob(job, "SUCCEEDED", 0, "串口监视已关闭");
     if (job.action === "CI_MONITOR") void persistCiRecord(job);
   });
   monitor.open((error) => {
     if (error) {
       if (serialMonitor === monitor) serialMonitor = null;
+      if (job.status === "STOPPING") finishStoppedJob(job, null);
       if (job.status === "RUNNING") finishJob(job, "FAILED", null, `无法打开 ${serialPath}：${error.message}`);
       if (job.action === "CI_MONITOR") void persistCiRecord(job);
       return;
@@ -274,19 +348,37 @@ async function startSerialMonitor(job: AgentJob, serialPath: string): Promise<vo
 
 function stopActiveJob(job: AgentJob): void {
   if (job.status !== "RUNNING") return;
-  appendLog(job, "SYSTEM", "用户请求停止任务");
-  job.status = "CANCELLED";
-  job.completedAt = new Date().toISOString();
+  appendLog(job, "SYSTEM", "用户请求停止任务，正在等待进程或串口关闭");
+  job.status = "STOPPING";
   if (serialMonitor?.isOpen) serialMonitor.close();
   // If opening is still pending, its open callback closes the port and saves the record.
-  else if (!serialMonitor && job.action === "CI_MONITOR") void persistCiRecord(job);
-  if (childProcess) childProcess.kill();
-  childProcess = null;
+  else if (!serialMonitor && job.action === "CI_MONITOR") finishStoppedJob(job, null);
+  if (childProcess) {
+    const child = childProcess;
+    if (process.platform === "win32" && child.pid) {
+      const killer = spawn("taskkill", ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true });
+      killer.on("error", () => child.kill());
+      killer.on("close", (code) => {
+        if (code !== 0 && child.exitCode === null) child.kill();
+      });
+    } else {
+      child.kill();
+    }
+  }
+}
+
+function finishStoppedJob(job: AgentJob, exitCode: number | null): void {
+  if (job.status !== "STOPPING") return;
+  job.status = "CANCELLED";
+  job.exitCode = exitCode;
+  job.completedAt = new Date().toISOString();
+  appendLog(job, "SYSTEM", "任务已停止");
+  if (job.action === "CI_MONITOR") void persistCiRecord(job);
 }
 
 function finishJob(
   job: AgentJob,
-  status: Exclude<JobStatus, "RUNNING">,
+  status: Exclude<JobStatus, "RUNNING" | "STOPPING">,
   exitCode: number | null,
   message: string,
 ): void {
@@ -361,6 +453,9 @@ async function readCiRecord(id: string): Promise<AgentJob | null> {
 }
 
 function firmwareAction(boardId: BoardId, action: Exclude<JobAction, "MONITOR" | "CI_MONITOR">): string {
+  if (action === "CLOUD_BUILD_FLASH") return "lichuang-cloud-build-flash";
+  if (action === "PROVISION_BUILD_FLASH") return "lichuang-provision-build-flash";
+  if (action === "CLOUD_DIAGNOSTIC_BUILD_FLASH") return "lichuang-cloud-diagnostic-build-flash";
   if (boardId === "ci1302") throw new Error("CI1302 不能使用 C3 固件脚本");
   const prefix = boardId === "lichuang-c3-audio" ? "lichuang-" : "";
   const suffix = action === "BUILD" ? "build" : action === "FLASH" ? "flash" : "build-flash";
@@ -373,7 +468,8 @@ function parseBoard(value: unknown): BoardId {
 }
 
 function parseAction(value: unknown): JobAction {
-  if (value === "BUILD" || value === "FLASH" || value === "BUILD_FLASH" || value === "MONITOR" || value === "CI_MONITOR") return value;
+  if (value === "BUILD" || value === "FLASH" || value === "BUILD_FLASH" || value === "MONITOR" || value === "CI_MONITOR"
+    || isCloudFlashAction(value)) return value;
   throw new InputError("不支持的任务动作");
 }
 
@@ -397,19 +493,21 @@ function boardLabel(boardId: BoardId): string {
 }
 
 function actionLabel(action: JobAction): string {
-  return ({ BUILD: "构建", FLASH: "烧录", BUILD_FLASH: "构建并烧录", MONITOR: "串口监视", CI_MONITOR: "CI1302 只读监听" } as const)[action];
+  return ({ BUILD: "构建", FLASH: "烧录", BUILD_FLASH: "构建并烧录", MONITOR: "串口监视", CI_MONITOR: "CI1302 只读监听",
+    CLOUD_BUILD_FLASH: "构建并烧录云试点固件", PROVISION_BUILD_FLASH: "构建并烧录配网固件",
+    CLOUD_DIAGNOSTIC_BUILD_FLASH: "构建并烧录云端联调固件" } as const)[action];
 }
 
 function applyCors(request: IncomingMessage, response: ServerResponse): boolean {
   const origin = request.headers.origin;
-  if (origin && !allowedOrigins.has(origin)) {
+  if (!allowedHost(request.headers.host, port) || !allowedOrigin(origin, allowedOrigins)) {
     sendJson(response, 403, { message: "此网页来源未获本机烧录助手授权" });
     return false;
   }
-  if (origin) response.setHeader("Access-Control-Allow-Origin", origin);
+  response.setHeader("Access-Control-Allow-Origin", origin);
   response.setHeader("Vary", "Origin");
   response.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
-  response.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  response.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization");
   response.setHeader("Access-Control-Allow-Private-Network", "true");
   response.setHeader("Cache-Control", "no-store");
   return true;

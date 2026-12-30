@@ -1,73 +1,70 @@
-<view class="page">
-  <view wx:if="{{error}}" class="section section-card">
-    <text>{{error}}</text>
-    <button class="ghost-btn mini-btn" bindtap="loadData">重试</button>
-  </view>
-  <view wx:if="{{state}}" class="section hero">
+<view class="page home-page">
+  <view class="section-head">
     <view>
-      <text class="hero-title">{{device.name || '设备'}}</text>
-      <text class="hero-subtitle">{{device.model || ''}} · {{state.onlineText}}</text>
+      <text class="eyebrow">DONGXIN · HOME</text>
+      <text class="page-title">我的浴霸</text>
     </view>
-    <view class="online-pill {{state.isOnline ? 'online-pill-ok' : ''}}">
-      <text>{{state.isOnline ? '在线' : '离线'}}</text>
-    </view>
+    <button class="text-btn" bindtap="goOnboarding">添加设备</button>
   </view>
 
-  <view wx:if="{{state}}" class="section grid-2">
-    <view class="metric">
-      <text class="metric-label">目标温度</text>
-      <text class="metric-value">{{state.targetTemperature}}℃</text>
-    </view>
-    <view class="metric">
-      <text class="metric-label">环境温度</text>
-      <text class="metric-value">{{state.ambientTemperature}}℃</text>
-    </view>
-    <view class="metric">
-      <text class="metric-label">环境湿度</text>
-      <text class="metric-value">{{state.humidity || '--'}}%</text>
-    </view>
-    <view class="metric">
-      <text class="metric-label">人感状态</text>
-      <text class="metric-value">{{state.hasOccupancy ? '有人' : '无人'}}</text>
-    </view>
+  <view wx:if="{{loading}}" class="empty-state"><text class="muted">正在读取设备状态…</text></view>
+
+  <view wx:elif="{{error}}" class="section">
+    <view class="error-strip">{{error}}</view>
+    <button class="secondary-btn retry-btn" bindtap="loadData">重试</button>
   </view>
 
-  <view wx:if="{{state}}" class="section section-card">
-    <view class="row-between">
-      <view>
-        <text class="section-title">当前模式</text>
-        <text class="section-subtitle">{{state.faultCode ? '存在故障码 ' + state.faultCode : '设备状态正常'}}</text>
-      </view>
-      <button class="ghost-btn mini-btn" bindtap="goControl">控制</button>
-    </view>
-    <view class="divider"></view>
-    <view class="tag-row">
-      <text wx:if="{{!modeTags.length}}" class="tag">无运行模式</text>
-      <text wx:for="{{modeTags}}" wx:key="*this" class="tag tag-ok">{{item}}</text>
-    </view>
+  <view wx:elif="{{!device}}" class="empty-state">
+    <text class="section-title">还没有绑定设备</text>
+    <text class="section-subtitle">扫描设备上的二维码，完成联网后即可在这里查看状态和控制。</text>
+    <button class="primary-btn" bindtap="goOnboarding">扫码添加设备</button>
   </view>
 
-  <view wx:if="{{state}}" class="section section-card">
-    <view class="row-between">
-      <view>
-        <text class="section-title">常用控制</text>
-        <text class="section-subtitle">主要动作先走安全规则和设备指令链路</text>
+  <view wx:else>
+    <view class="device-head section">
+      <view class="device-head-main">
+        <picker wx:if="{{devices.length > 1}}" range="{{deviceNames}}" value="{{deviceIndex}}" bindchange="changeDevice">
+          <text class="device-name">{{device.name || device.id}} ▾</text>
+        </picker>
+        <text wx:else class="device-name">{{device.name || device.id}}</text>
+        <text class="device-model">{{device.model || deviceId}} · {{roleText}}</text>
       </view>
-      <button class="ghost-btn mini-btn" bindtap="goAi">AI</button>
+      <text class="pill {{online ? '' : 'offline'}}"><text class="status-dot {{online ? 'online' : ''}}"></text>{{statusText}}</text>
     </view>
-    <view class="divider"></view>
-    <view class="cmd-grid">
-      <view
-        wx:for="{{quickCommands}}"
-        wx:key="intent"
-        class="cmd-btn"
-        data-intent="{{item.intent}}"
-        bindtap="handleCommand"
-      >
-        <text class="cmd-mark">{{item.mark}}</text>
-        <text class="cmd-text">{{item.label}}</text>
+
+    <view wx:if="{{state.faultCode}}" class="section error-strip">设备故障 {{state.faultCode}}，请先查看服务信息。</view>
+    <view wx:if="{{!online}}" class="section notice-strip">当前无法远程控制；设备本地语音和墙面控制不依赖此连接。</view>
+    <view wx:if="{{online &amp;&amp; !canControl}}" class="section notice-strip">设备已连接，当前固件未开放远程控制。</view>
+
+    <view class="section two-col metrics-grid">
+      <view wx:for="{{metrics}}" wx:key="label" class="metric-tile">
+        <text class="metric-label">{{item.label}}</text>
+        <text class="metric-value">{{item.value}}</text>
       </view>
+    </view>
+
+    <view class="section">
+      <view class="section-head"><text class="section-title">正在运行</text><button class="text-btn" bindtap="goControl">全部控制 ›</button></view>
+      <view class="mode-line">
+        <text wx:if="{{!modes.length}}" class="muted">当前无运行模式</text>
+        <text wx:for="{{modes}}" wx:key="*this" class="pill mode-pill">{{item}}</text>
+      </view>
+    </view>
+
+    <view class="section">
+      <text class="section-title">快捷操作</text>
+      <view wx:if="{{quickActions.length}}" class="quick-grid">
+        <button wx:for="{{quickActions}}" wx:key="intent" class="quick-action {{item.active ? 'active' : ''}}" data-intent="{{item.intent}}" disabled="{{busy || !canControl}}" bindtap="handleQuick">
+          <text class="quick-action-name">{{item.label}}</text>
+          <text class="quick-action-state">{{item.actionText}}</text>
+        </button>
+      </view>
+      <text wx:else class="section-subtitle">当前设备没有开放远程快捷操作。</text>
+    </view>
+
+    <view class="section home-links">
+      <view class="list-row" bindtap="goAi"><text class="list-label">和小东对话</text><text class="chevron">›</text></view>
+      <view class="list-row" bindtap="goFamily"><text class="list-label">家庭成员</text><text class="chevron">›</text></view>
     </view>
   </view>
 </view>
-

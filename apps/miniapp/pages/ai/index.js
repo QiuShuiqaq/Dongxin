@@ -1,63 +1,69 @@
 const api = require('../../utils/api');
-const { formatIntent } = require('../../utils/format');
+
+const SUGGESTIONS = ['今天聊聊太空', '给我讲个笑话', '浴霸怎么清洁'];
 
 Page({
   data: {
+    deviceId: '',
+    deviceName: '',
+    hasDevice: false,
+    error: '',
     inputText: '',
     sending: false,
-    messages: [
-      {
-        id: 'init',
-        role: 'assistant',
-        text: '你好，我在。'
-      }
-    ],
-    lastIntent: ''
+    messages: [],
+    suggestions: SUGGESTIONS,
+    scrollTo: ''
   },
 
-  handleInput(event) {
-    this.setData({ inputText: event.detail.value });
+  onShow() { this.loadDevice(); },
+
+  async loadDevice() {
+    try {
+      const overview = await api.getDeviceOverview();
+      if (!overview.deviceId) {
+        this.setData({ hasDevice: false, error: '' });
+        return;
+      }
+      if (this.data.deviceId !== overview.deviceId) this.setData({ messages: [] });
+      this.setData({
+        hasDevice: true,
+        deviceId: overview.deviceId,
+        deviceName: overview.device?.name || overview.deviceId,
+        error: ''
+      });
+    } catch (error) {
+      this.setData({ hasDevice: false, error: error.message || '无法连接服务' });
+    }
+  },
+
+  handleInput(event) { this.setData({ inputText: event.detail.value }); },
+
+  useSuggestion(event) {
+    this.setData({ inputText: event.currentTarget.dataset.text }, () => this.send());
   },
 
   async send() {
-    const text = this.data.inputText.trim();
-    if (!text || this.data.sending) {
-      return;
-    }
-
-    const userMessage = {
-      id: `u-${Date.now()}`,
-      role: 'user',
-      text
-    };
+    const text = String(this.data.inputText || '').trim();
+    if (!text || this.data.sending || !this.data.hasDevice) return;
+    const id = `u-${Date.now()}`;
     this.setData({
       inputText: '',
       sending: true,
-      messages: [...this.data.messages, userMessage]
+      messages: [...this.data.messages, { id, role: 'user', text }],
+      scrollTo: id
     });
-
     try {
       const result = await api.runVoiceTurn(text);
-      const assistantMessage = {
-        id: `a-${Date.now()}`,
-        role: 'assistant',
-        text: result.replyText || '服务端未返回回复'
-      };
-      this.setData({
-        messages: [...this.data.messages, assistantMessage],
-        lastIntent: result.aiResult ? formatIntent(result.aiResult.intent || result.aiResult.resultType) : ''
-      });
+      this.addReply(result.replyText || result.reply || '暂时没有收到回复');
     } catch (error) {
-      this.setData({
-        messages: [...this.data.messages, {
-          id: `e-${Date.now()}`,
-          role: 'assistant',
-          text: `请求失败：${error.message || '网络异常'}`
-        }]
-      });
-    } finally {
-      this.setData({ sending: false });
-    }
-  }
-});
+      this.addReply(`暂时没能回答：${error.message || '网络异常'}`);
+    } finally { this.setData({ sending: false }); }
+  },
 
+  addReply(text) {
+    const id = `a-${Date.now()}`;
+    this.setData({ messages: [...this.data.messages, { id, role: 'assistant', text }], scrollTo: id });
+  },
+
+  goOnboarding() { wx.navigateTo({ url: '/pages/onboarding/index' }); }
+});

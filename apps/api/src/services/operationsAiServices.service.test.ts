@@ -65,12 +65,14 @@ test('speech presets are added once without replacing existing providers', async
   assert.equal(providers[0].id, 'existing-llm');
 });
 
-test('TTS preview ignores device playback instructions and voice changes are validated', async () => {
+test('TTS preview rejects device playback instructions and voice changes are validated', async () => {
   playbackRequest = null;
-  const preview = await service.previewOperationsTts({
+  await assert.rejects(service.previewOperationsTts({
     providerId: 'aliyun-cosyvoice-v3-flash', text: 'test speech', target: 'DEVICE', deviceId: 'bathroom-1',
-  });
-  assert.deepEqual(playbackRequest, { providerId: 'aliyun-cosyvoice-v3-flash', text: 'test speech', target: 'BROWSER' });
+  }));
+  assert.equal(playbackRequest, null);
+  const preview = await service.previewOperationsTts({ providerId: 'aliyun-cosyvoice-v3-flash', text: 'test speech' });
+  assert.deepEqual(playbackRequest, { providerId: 'aliyun-cosyvoice-v3-flash', text: 'test speech', voice: undefined, target: 'BROWSER' });
   assert.equal(preview.audioBase64, 'UklGRg==');
   await assert.rejects(service.saveOperationsTtsVoice({ providerId: 'aliyun-cosyvoice-v3-flash', voice: 'unsupported' }));
   const selected = await service.saveOperationsTtsVoice({ providerId: 'aliyun-cosyvoice-v3-flash', voice: 'longxiaoxia_v3' });

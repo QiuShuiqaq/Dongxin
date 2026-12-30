@@ -8,7 +8,7 @@
 
 void voice_engine_preinit(void);
 void voice_engine_init(void);
-void voice_engine_on_ci_event(uint8_t event_type);
+void voice_engine_on_ci_event(uint8_t event_type, uint8_t sequence);
 esp_err_t voice_engine_start_test(
     const char *test_session_id,
     bool asr_only,

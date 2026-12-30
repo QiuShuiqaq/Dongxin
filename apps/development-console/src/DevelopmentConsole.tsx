@@ -98,6 +98,7 @@ import {
   getDeviceCommands,
   getDeviceState,
   getLocalAgentHealth,
+  getLocalAgentPairingToken,
   getLocalSerialPorts,
   getStm32LinkEvents,
   getTestSetSummaries,
@@ -114,6 +115,7 @@ import {
   resetVoiceConversation,
   runTtsModuleTest,
   saveDeviceVoiceVolume,
+  setLocalAgentPairingToken,
   startLocalAgentJob,
   startVoiceTest,
   stopLocalAgentJob,
@@ -879,7 +881,8 @@ function FlashingPage() {
     useState<LocalAgentJob["boardId"]>("lichuang-c3-audio");
   const [port, setPort] = useState("COM5");
   const [loading, setLoading] = useState(true);
-  const running = job?.status === "RUNNING";
+  const [pairingInput, setPairingInput] = useState(getLocalAgentPairingToken());
+  const running = job?.status === "RUNNING" || job?.status === "STOPPING";
 
   async function refreshLocal(silent = false) {
     if (!silent) setLoading(true);
@@ -908,8 +911,18 @@ function FlashingPage() {
   }
 
   useEffect(() => {
-    void refreshLocal();
+    if (getLocalAgentPairingToken()) void refreshLocal();
+    else setLoading(false);
   }, []);
+
+  function pairLocal() {
+    if (!/^[0-9a-f]{64}$/.test(pairingInput.trim())) {
+      message.warning("请输入本机助手终端显示的 64 位配对令牌");
+      return;
+    }
+    setLocalAgentPairingToken(pairingInput);
+    void refreshLocal();
+  }
   useEffect(() => {
     if (!running) return;
     const timer = window.setInterval(() => {
@@ -967,6 +980,10 @@ function FlashingPage() {
 
   return (
     <div className="page-stack">
+      <div className="workspace-section" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <Input.Password aria-label="本机助手配对令牌" style={{ maxWidth: 380 }} value={pairingInput} onChange={(event) => setPairingInput(event.target.value)} autoComplete="off" placeholder="本机助手启动时显示的配对令牌" />
+        <Button onClick={pairLocal}>配对本机助手</Button>
+      </div>
       <Alert
         type={health ? "success" : "warning"}
         showIcon
@@ -1071,7 +1088,7 @@ function FlashingPage() {
             <Button
               danger
               icon={<StopOutlined />}
-              disabled={!running}
+              disabled={job?.status !== "RUNNING"}
               onClick={() => void stopJob()}
             >
               停止任务
@@ -1151,6 +1168,7 @@ function FlashingPage() {
 function FlashJobStatus({ status }: { status: LocalAgentJob["status"] }) {
   const map = {
     RUNNING: ["processing", "执行中"],
+    STOPPING: ["processing", "正在停止"],
     SUCCEEDED: ["success", "已完成"],
     FAILED: ["error", "失败"],
     CANCELLED: ["warning", "已停止"],

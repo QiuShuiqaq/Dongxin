@@ -1,50 +1,41 @@
 <view class="page">
-  <view class="section section-card">
-    <text class="section-title">产品帮助</text>
-    <view class="divider"></view>
-    <input
-      class="input"
-      value="{{question}}"
-      placeholder="输入产品或售后问题"
-      bindinput="handleInput"
-      confirm-type="search"
-      bindconfirm="search"
-    />
-    <view class="category-row">
-      <view
-        wx:for="{{categories}}"
-        wx:key="value"
-        class="category-pill {{selectedCategory === item.value ? 'category-pill-active' : ''}}"
-        data-value="{{item.value}}"
-        bindtap="selectCategory"
-      >
-        <text>{{item.label}}</text>
+  <text class="eyebrow">SERVICE</text>
+  <text class="page-title">产品与服务</text>
+
+  <view wx:if="{{error}}" class="section error-strip">{{error}}</view>
+  <view wx:elif="{{!hasDevice}}" class="empty-state">
+    <text class="section-title">先添加你的浴霸</text>
+    <text class="section-subtitle">绑定后可查询与设备相关的使用和售后信息。</text>
+    <button class="primary-btn" bindtap="goOnboarding">添加设备</button>
+  </view>
+
+  <block wx:else>
+    <view class="section">
+      <text class="section-title">有什么需要帮忙？</text>
+      <view class="search-row">
+        <input class="field search-field" value="{{question}}" placeholder="描述使用或故障问题" confirm-type="search" bindinput="handleInput" bindconfirm="search" />
+        <button class="search-btn" loading="{{searching}}" disabled="{{searching || !question}}" bindtap="search">查询</button>
       </view>
     </view>
-    <button class="primary-btn" loading="{{searching}}" bindtap="search">查询</button>
-  </view>
 
-  <view class="section section-card">
-    <text class="section-title">常见问题</text>
-    <view class="divider"></view>
-    <view
-      wx:for="{{quickQuestions}}"
-      wx:key="*this"
-      class="quick-question"
-      data-question="{{item}}"
-      bindtap="useQuickQuestion"
-    >
-      <text>{{item}}</text>
+    <view wx:if="{{result}}" class="section panel answer-panel">
+      <text class="section-title">查询结果</text>
+      <text class="answer-text">{{result.answer || '未找到对应资料'}}</text>
+      <view wx:if="{{result.hits.length}}" class="sources">
+        <text class="source-title">参考资料</text>
+        <text wx:for="{{result.hits}}" wx:key="title" class="source-item">{{item.title}}</text>
+      </view>
     </view>
-  </view>
 
-  <view wx:if="{{result}}" class="section section-card">
-    <text class="section-title">回答</text>
-    <text class="answer-text">{{result.answer}}</text>
-    <view wx:if="{{result.hits.length}}" class="tag-row">
-      <text wx:for="{{result.hits}}" wx:key="documentId" class="tag">{{item.title}}</text>
+    <view class="section">
+      <text class="section-title">常见问题</text>
+      <view class="question-list">
+        <view wx:for="{{quickQuestions}}" wx:key="*this" class="list-row" data-question="{{item}}" bindtap="useQuestion">
+          <text class="list-label">{{item}}</text><text class="chevron">›</text>
+        </view>
+      </view>
     </view>
-    <text wx:if="{{result.usedFallback}}" class="section-subtitle">建议以官方售后确认为准</text>
-  </view>
+
+    <view class="section notice-strip">涉及拆机、线路或发热故障时，请停止使用相关功能并联系专业售后。</view>
+  </block>
 </view>
-

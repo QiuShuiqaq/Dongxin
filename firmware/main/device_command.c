@@ -111,6 +111,28 @@ esp_err_t device_command_execute_json(
             break;
         }
 
+#if defined(CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL) && CONFIG_DX_CLOUD_DIAGNOSTIC_CONTROL
+        const bool switch_action = strcmp(action.value, "on") == 0 ||
+            strcmp(action.value, "off") == 0;
+        const bool switch_allowed = switch_action &&
+            (strcmp(action.code, "light") == 0 ||
+             strcmp(action.code, "ventilation") == 0 ||
+             strcmp(action.code, "fan") == 0 ||
+             strcmp(action.code, "swing") == 0);
+        const bool shutdown_allowed = strcmp(action.value, "off") == 0 &&
+            (strcmp(action.code, "heater") == 0 ||
+             strcmp(action.code, "dry") == 0);
+        const bool standby_allowed = strcmp(action.code, "standby") == 0 &&
+            strcmp(action.value, "on") == 0;
+        if (!switch_allowed && !shutdown_allowed && !standby_allowed) {
+            out_result->status = "rejected";
+            strcpy(out_result->execution_path, "CLOUD_DIAGNOSTIC_ALLOWLIST");
+            strcpy(out_result->error_code, "CLOUD_DIAGNOSTIC_ACTION_BLOCKED");
+            strcpy(out_result->message, "This diagnostic image blocks heating, drying and timer activation");
+            break;
+        }
+#endif
+
         if (sample_uart_monitor_is_control_ready()) {
             uint8_t frame[DX_STM32_FRAME_SIZE] = {0};
             esp_err_t err = sample_uart_monitor_execute_action(
@@ -130,6 +152,10 @@ esp_err_t device_command_execute_json(
                     out_result->status = "rejected";
                     strcpy(out_result->error_code, "STALE_STM32_REVISION");
                     strcpy(out_result->message, "本地控制已改变设备状态，旧在线指令已拒绝");
+                } else if (err == ESP_ERR_NOT_ALLOWED) {
+                    out_result->status = "rejected";
+                    strcpy(out_result->error_code, "STM32_SAFETY_INTERLOCK");
+                    strcpy(out_result->message, "STM32 state blocks this air-path action");
                 } else if (err == ESP_ERR_NOT_SUPPORTED || err == ESP_ERR_INVALID_ARG) {
                     out_result->status = "rejected";
                     snprintf(

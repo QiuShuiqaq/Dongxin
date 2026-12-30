@@ -23,6 +23,7 @@
 #include "nvs.h"
 #include "wifi_manager.h"
 #include "wifi_setup_portal.h"
+#include "wifi_setup_ble.h"
 #include "app_config.h"
 
 static const char *TAG = "WIFI_MGR";
@@ -279,6 +280,7 @@ static bool revert_candidate_if_pending(bool only_if_expired)
         }
     }
     wifi_setup_portal_set_state(DX_WIFI_SETUP_FAILED);
+    wifi_setup_ble_set_state(DX_WIFI_SETUP_FAILED);
     return true;
 }
 
@@ -327,19 +329,23 @@ static esp_err_t submit_new_credentials(const char *ssid, const char *password)
     s_candidate_deadline_us = esp_timer_get_time() + WIFI_CANDIDATE_TIMEOUT_MS * 1000ULL;
     xSemaphoreGive(s_credentials_lock);
     wifi_setup_portal_set_state(DX_WIFI_SETUP_CONNECTING);
+    wifi_setup_ble_set_state(DX_WIFI_SETUP_CONNECTING);
     (void)esp_timer_stop(s_retry_timer);
     esp_err_t err = esp_timer_start_once(s_candidate_timer, WIFI_CANDIDATE_TIMEOUT_MS * 1000ULL);
     // Stop and restart the STA interface before testing even the same SSID.
     // This separates the new authentication from queued events for the old link.
-    if (err == ESP_OK) {
+    if (err == ESP_OK && wifi_setup_portal_is_active()) {
         xEventGroupClearBits(s_wifi_event_group, WIFI_STA_STOPPED_BIT | WIFI_CONNECTED_BIT);
         err = esp_wifi_set_mode(WIFI_MODE_AP);
+        if (err == ESP_OK && !(xEventGroupWaitBits(s_wifi_event_group, WIFI_STA_STOPPED_BIT,
+                                                   pdTRUE, pdTRUE, pdMS_TO_TICKS(5000)) & WIFI_STA_STOPPED_BIT)) {
+            err = ESP_ERR_TIMEOUT;
+        }
+        if (err == ESP_OK) err = esp_wifi_set_mode(WIFI_MODE_APSTA);
+    } else if (err == ESP_OK) {
+        err = stop_radio();
+        if (err == ESP_OK) err = start_station_radio();
     }
-    if (err == ESP_OK && !(xEventGroupWaitBits(s_wifi_event_group, WIFI_STA_STOPPED_BIT,
-                                               pdTRUE, pdTRUE, pdMS_TO_TICKS(5000)) & WIFI_STA_STOPPED_BIT)) {
-        err = ESP_ERR_TIMEOUT;
-    }
-    if (err == ESP_OK) err = esp_wifi_set_mode(WIFI_MODE_APSTA);
     if (err == ESP_OK) err = set_sta_credentials(&candidate);
     if (err == ESP_OK) {
         xSemaphoreTake(s_credentials_lock, portMAX_DELAY);
@@ -492,6 +498,8 @@ static void on_wifi_event(
             if (candidate_connected && err == ESP_OK) {
                 wifi_setup_portal_set_state(DX_WIFI_SETUP_CONNECTED);
                 wifi_setup_portal_close_after(4000U);
+                wifi_setup_ble_set_state(DX_WIFI_SETUP_CONNECTED);
+                wifi_setup_ble_close_after(4000U);
                 ESP_LOGI(TAG, "New WiFi credentials verified and stored");
             } else if (candidate_connected) {
                 ESP_LOGE(TAG, "New WiFi credentials could not be stored: %s", esp_err_to_name(err));
@@ -515,13 +523,16 @@ void wifi_manager_init(void)
     if (load_stored_credentials(&s_active_credentials)) {
         s_have_active_credentials = true;
         ESP_LOGI(TAG, "Using stored WiFi configuration");
-    } else if (DX_WIFI_SSID[0] != '\0') {
+    }
+#if !defined(CONFIG_DX_WIFI_REQUIRE_USER_PROVISIONING) || !CONFIG_DX_WIFI_REQUIRE_USER_PROVISIONING
+    else if (DX_WIFI_SSID[0] != '\0') {
         s_active_credentials.version = WIFI_CREDENTIALS_VERSION;
         snprintf(s_active_credentials.ssid, sizeof(s_active_credentials.ssid), "%s", DX_WIFI_SSID);
         snprintf(s_active_credentials.password, sizeof(s_active_credentials.password), "%s", DX_WIFI_PASSWORD);
         s_have_active_credentials = credentials_valid(&s_active_credentials);
         if (s_have_active_credentials) ESP_LOGI(TAG, "Using device pilot WiFi configuration");
     }
+#endif
     s_wifi_event_group = xEventGroupCreate();
     if (s_wifi_event_group == NULL) {
         ESP_LOGE(TAG, "Failed to create WiFi event group");
@@ -571,6 +582,10 @@ void wifi_manager_init(void)
     if (portal_err != ESP_OK) {
         ESP_LOGE(TAG, "WiFi setup portal initialization failed: %s", esp_err_to_name(portal_err));
     }
+    const esp_err_t ble_err = wifi_setup_ble_init();
+    if (ble_err != ESP_OK && ble_err != ESP_ERR_NOT_SUPPORTED) {
+        ESP_LOGW(TAG, "BLE setup initialization failed: %s", esp_err_to_name(ble_err));
+    }
 #endif
 
     ESP_ERROR_CHECK(esp_event_handler_instance_register(
@@ -610,10 +625,24 @@ esp_err_t wifi_manager_start_provisioning(void)
 #if defined(CONFIG_DX_WIFI_PROVISIONING) && CONFIG_DX_WIFI_PROVISIONING
     if (!s_wifi_started) return ESP_ERR_INVALID_STATE;
     if (s_candidate_task == NULL) return ESP_ERR_NO_MEM;
+    xSemaphoreTake(s_credentials_lock, portMAX_DELAY);
+    const bool pending = s_candidate_pending || s_candidate_reverting;
+    if (!pending && !wifi_setup_portal_is_active()) s_candidate_committed = false;
+    xSemaphoreGive(s_credentials_lock);
+    if (pending) return ESP_ERR_INVALID_STATE;
     if (!wifi_setup_portal_is_active()) {
-        xSemaphoreTake(s_credentials_lock, portMAX_DELAY);
-        s_candidate_committed = false;
-        xSemaphoreGive(s_credentials_lock);
+        if (wifi_setup_ble_is_active()) {
+            const esp_err_t stop_err = wifi_setup_ble_stop();
+            if (stop_err != ESP_OK) return stop_err;
+        } else {
+            const esp_err_t ble_err = wifi_setup_ble_start(DX_WIFI_SETUP_PASSWORD,
+                                                             submit_new_credentials);
+            if (ble_err == ESP_OK) return ESP_OK;
+            if (ble_err != ESP_ERR_NOT_SUPPORTED) {
+                ESP_LOGW(TAG, "BLE setup unavailable, using protected hotspot: %s",
+                         esp_err_to_name(ble_err));
+            }
+        }
     }
     return wifi_setup_portal_start(DX_WIFI_SETUP_PASSWORD, submit_new_credentials);
 #else
@@ -623,7 +652,7 @@ esp_err_t wifi_manager_start_provisioning(void)
 
 bool wifi_manager_provisioning_is_active(void)
 {
-    return wifi_setup_portal_is_active();
+    return wifi_setup_portal_is_active() || wifi_setup_ble_is_active();
 }
 
 bool wifi_manager_is_connected(void)

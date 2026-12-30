@@ -23,7 +23,8 @@ bool dx_stm32_protocol_self_test(void)
         status.temperature_celsius != 30U ||
         status.raw_status != 0U ||
         !status.network_control_enabled ||
-        status.mode_active) {
+        status.mode_active || status.sensor_extension_valid ||
+        status.occupancy_edge_event) {
         return false;
     }
 
@@ -41,6 +42,30 @@ bool dx_stm32_protocol_self_test(void)
         status.ci_event_type != DX_STM32_CI_EVENT_WAKE ||
         status.ci_semantic_id != 1U || status.ci_event_sequence != 7U ||
         status.control_revision != 42U) {
+        return false;
+    }
+
+    dx_stm32_stream_parser_t ci_parser;
+    dx_stm32_stream_parser_init(&ci_parser);
+    uint8_t ci_parsed_frame[DX_STM32_FRAME_SIZE];
+    for (size_t index = 0; index < sizeof(ci_event_frame); index++) {
+        const dx_stm32_feed_result_t result = dx_stm32_stream_parser_feed(
+            &ci_parser, ci_event_frame[index], ci_parsed_frame
+        );
+        if (result == DX_STM32_FEED_FRAME_REJECTED ||
+            (index + 1U == sizeof(ci_event_frame) && result != DX_STM32_FEED_FRAME_READY)) {
+            return false;
+        }
+    }
+    if (memcmp(ci_parsed_frame, ci_event_frame, sizeof(ci_event_frame)) != 0) {
+        return false;
+    }
+
+    /* A valid checksum alone must not turn a local action into a wake. */
+    ci_event_frame[4] = DX_STM32_CI_EVENT_LOCAL_APPLIED;
+    ci_event_frame[29] = dx_stm32_frame_checksum(ci_event_frame);
+    if (!dx_stm32_decode_status_frame(ci_event_frame, sizeof(ci_event_frame), &status) ||
+        status.ci_event_type != DX_STM32_CI_EVENT_NONE) {
         return false;
     }
 
@@ -99,6 +124,60 @@ bool dx_stm32_protocol_self_test(void)
         return false;
     }
 
+    uint8_t sensor_frame[DX_STM32_FRAME_SIZE];
+    memcpy(sensor_frame, captured_status_frame, sizeof(sensor_frame));
+    sensor_frame[8] = 24U;
+    sensor_frame[18] = 0x53U;
+    sensor_frame[19] = 1U;
+    sensor_frame[20] = 0x0FU;
+    sensor_frame[21] = 65U;
+    sensor_frame[22] = 0U;
+    sensor_frame[23] = 4U;
+    sensor_frame[24] = 0x07U;
+    sensor_frame[25] = 0U;
+    sensor_frame[26] = 60U;
+    sensor_frame[27] = 0U;
+    sensor_frame[29] = dx_stm32_frame_checksum(sensor_frame);
+    if (!dx_stm32_decode_status_frame(sensor_frame, sizeof(sensor_frame), &status) ||
+        !status.sensor_extension_valid || !status.temperature_valid ||
+        !status.humidity_valid || !status.occupancy_valid ||
+        !status.running_minutes_valid || status.occupancy_edge_event ||
+        status.has_occupancy || status.humidity_percent != 65U ||
+        status.running_minutes != 60U) {
+        return false;
+    }
+
+    sensor_frame[3] = DX_STM32_OCCUPANCY_EVENT_COMMAND;
+    sensor_frame[4] = 1U;
+    sensor_frame[22] = 1U;
+    sensor_frame[23] = 5U;
+    sensor_frame[29] = dx_stm32_frame_checksum(sensor_frame);
+    if (!dx_stm32_decode_status_frame(sensor_frame, sizeof(sensor_frame), &status) ||
+        !status.occupancy_edge_event || !status.has_occupancy ||
+        status.occupancy_sequence != 5U || status.wifi_setup_requested) {
+        return false;
+    }
+    sensor_frame[4] = 0U;
+    sensor_frame[29] = dx_stm32_frame_checksum(sensor_frame);
+    if (!dx_stm32_decode_status_frame(sensor_frame, sizeof(sensor_frame), &status) ||
+        status.occupancy_edge_event) {
+        return false;
+    }
+    sensor_frame[4] = 1U;
+    sensor_frame[25] = 0x04U;
+    sensor_frame[29] = dx_stm32_frame_checksum(sensor_frame);
+    if (!dx_stm32_decode_status_frame(sensor_frame, sizeof(sensor_frame), &status) ||
+        status.occupancy_valid || status.occupancy_edge_event) {
+        return false;
+    }
+    sensor_frame[25] = 0U;
+    sensor_frame[19] = 2U;
+    sensor_frame[29] = dx_stm32_frame_checksum(sensor_frame);
+    if (!dx_stm32_decode_status_frame(sensor_frame, sizeof(sensor_frame), &status) ||
+        status.sensor_extension_valid || status.occupancy_edge_event) {
+        return false;
+    }
+
     uint8_t damaged_frame[DX_STM32_FRAME_SIZE];
     memcpy(damaged_frame, captured_status_frame, sizeof(damaged_frame));
     damaged_frame[10] ^= 0x01U;
@@ -116,6 +195,27 @@ bool dx_stm32_protocol_self_test(void)
         command_frame[3] != DX_STM32_COMMAND_LIGHT || command_frame[4] != 1U ||
         command_frame[29] != 0x07U || command_frame[30] != 0x0FU ||
         command_frame[31] != 0x04U) {
+        return false;
+    }
+
+    dx_stm32_command_request_t timer = {
+        .command = DX_STM32_COMMAND_TIMER,
+        .value = 0U,
+    };
+    if (dx_stm32_build_command_frame(&timer, command_frame)) {
+        return false;
+    }
+    timer.value = 1U;
+    if (!dx_stm32_build_command_frame(&timer, command_frame) ||
+        command_frame[3] != DX_STM32_COMMAND_TIMER || command_frame[4] != 1U) {
+        return false;
+    }
+    timer.value = 120U;
+    if (!dx_stm32_build_command_frame(&timer, command_frame) || command_frame[4] != 120U) {
+        return false;
+    }
+    timer.value = 121U;
+    if (dx_stm32_build_command_frame(&timer, command_frame)) {
         return false;
     }
 

@@ -38,7 +38,7 @@ const manifest = JSON.parse(readFileSync(join(directory, 'release.json'), 'utf8'
 if (manifest.version !== version || manifest.nodeMajor !== Number(process.versions.node.split('.')[0]) || manifest.dataFormatVersion !== 1) {
   throw new Error('Unsupported release manifest or Node version; review the migration plan');
 }
-for (const file of ['package-lock.json', 'apps/api/src/index.ts', 'apps/mqtt-broker/src/index.ts', 'apps/operations-console/dist/index.html', 'apps/operations-console/dist/lab.html', 'deploy/activate-release.sh']) {
+for (const file of ['package-lock.json', 'apps/api/src/index.ts', 'apps/mqtt-broker/src/index.ts', 'apps/operations-console/dist/index.html', 'deploy/activate-release.sh']) {
   if (!statSync(join(directory, file)).isFile()) throw new Error(`Release file missing: ${file}`);
 }
 NODE

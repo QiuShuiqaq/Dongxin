@@ -1,40 +1,16 @@
-.mode-row {
-  min-height: 112rpx;
-  border-bottom: 1rpx solid #edf1f6;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.mode-row:last-child {
-  border-bottom: 0;
-}
-
-.mode-title {
-  display: block;
-  color: #182235;
-  font-size: 28rpx;
-  font-weight: 700;
-}
-
-.mode-subtitle {
-  display: block;
-  color: #6b7280;
-  font-size: 23rpx;
-  margin-top: 8rpx;
-}
-
-.quiet-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16rpx;
-  margin-bottom: 20rpx;
-}
-
-.preview-result {
-  margin-top: 20rpx;
-  border-radius: 8rpx;
-  background: #f7f9fc;
-  padding: 18rpx;
-}
-
+.retry-btn { margin-top: 20rpx; }
+.account-line { display: flex; align-items: center; gap: 20rpx; }
+.account-main { flex: 1; min-width: 0; }
+.avatar { flex: none; width: 78rpx; height: 78rpx; line-height: 78rpx; border-radius: 10rpx; background: #dceee3; color: #17654f; text-align: center; font-weight: 700; }
+.account-name { display: block; font-size: 29rpx; font-weight: 700; }
+.account-id { display: block; color: #77847d; font-size: 20rpx; margin-top: 6rpx; max-width: 540rpx; overflow: hidden; text-overflow: ellipsis; }
+.settings-list { border-top: 1rpx solid #dfe8e2; margin-top: 18rpx; }
+.mode-control { padding: 22rpx 0; border-bottom: 1rpx solid #e8eeea; }
+.mode-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10rpx; margin-top: 18rpx; }
+.mode-option { display: flex; align-items: center; justify-content: center; gap: 4rpx; height: 70rpx; border: 1rpx solid #d9e3dc; background: #fff; border-radius: 8rpx; font-size: 23rpx; box-sizing: border-box; }
+.mode-option.selected { border-color: #85c4a2; background: #eff8f1; }
+.mode-option radio { transform: scale(0.72); }
+.quiet-row { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; padding: 18rpx 0; }
+.time-picker { padding: 12rpx; background: #fff; border: 1rpx solid #dce6df; border-radius: 8rpx; font-size: 22rpx; }
+.privacy-copy { color: #63736b; font-size: 24rpx; line-height: 1.65; padding-top: 18rpx; }
+.proactive-notice { margin: 12rpx 0; }

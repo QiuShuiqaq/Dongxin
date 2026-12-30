@@ -9,6 +9,7 @@
 #define DX_STM32_PRODUCT_TYPE 0x07U
 #define DX_STM32_CI_EVENT_COMMAND 0xD0U
 #define DX_STM32_WIFI_SETUP_EVENT_COMMAND 0xD1U
+#define DX_STM32_OCCUPANCY_EVENT_COMMAND 0xD2U
 
 typedef enum {
     DX_STM32_CI_EVENT_NONE = 0,
@@ -56,6 +57,18 @@ typedef struct {
     uint8_t ci_event_sequence;
     bool wifi_setup_requested;
     uint8_t wifi_setup_sequence;
+    bool sensor_extension_valid;
+    bool temperature_valid;
+    bool humidity_valid;
+    bool occupancy_valid;
+    bool running_minutes_valid;
+    uint8_t humidity_percent;
+    bool has_occupancy;
+    uint8_t occupancy_sequence;
+    uint16_t running_minutes;
+    uint8_t sensors_installed;
+    uint8_t sensors_faulted;
+    bool occupancy_edge_event;
     uint8_t control_revision;
 } dx_stm32_status_t;
 

@@ -1,0 +1,57 @@
+<view class="page">
+  <text class="eyebrow">DEVICE SETUP</text>
+  <text class="page-title">添加浴霸</text>
+
+  <view class="section step-head"><text class="step-number">1</text><text class="section-title">识别设备</text></view>
+  <text wx:if="{{previewing}}" class="section-subtitle">正在识别设备…</text>
+  <view wx:if="{{sceneError}}" class="section error-strip">{{sceneError}}</view>
+  <view wx:if="{{hasClaimScene}}" class="section panel">
+    <text class="section-title">{{deviceName}}</text>
+    <text class="section-subtitle">{{deviceModel}} · {{deviceId}}</text>
+    <text class="section-subtitle">已识别设备，完成联网后可确认绑定。</text>
+  </view>
+  <button class="primary-btn section scan-btn" disabled="{{provisioning || binding}}" bindtap="scanDevice">扫描设备二维码</button>
+  <view wx:if="{{!hasClaimScene && !previewing}}" class="manual-fields">
+    <text class="field-label">设备编号</text>
+    <input class="field" value="{{deviceId}}" placeholder="扫描后自动填写" maxlength="80" bindinput="changeDeviceId" />
+    <text class="field-label next-label">认领码</text>
+    <input class="field" value="{{claimCode}}" placeholder="扫描后自动填写" maxlength="64" password="true" bindinput="changeClaimCode" />
+  </view>
+
+  <view class="section step-head"><text class="step-number">2</text><text class="section-title">连接家庭 Wi-Fi</text></view>
+  <view class="notice-strip setup-notice">请先让浴霸进入限时配网状态，并保持手机靠近设备。家庭 Wi-Fi 需为 2.4GHz。</view>
+  <view class="setup-tabs">
+    <button class="setup-tab {{setupMode === 'BLE' ? 'active' : ''}}" data-mode="BLE" disabled="{{provisioning || connecting}}" bindtap="changeSetupMode">蓝牙配网</button>
+    <button class="setup-tab {{setupMode === 'SOFTAP' ? 'active' : ''}}" data-mode="SOFTAP" disabled="{{provisioning || connecting}}" bindtap="changeSetupMode">热点配网</button>
+  </view>
+  <view class="manual-fields">
+    <text class="field-label">设备配网名称</text>
+    <input class="field" value="{{setupSsid}}" disabled="{{provisioning}}" placeholder="DX-SETUP-xxxxxx" bindinput="changeSetupSsid" />
+    <text class="field-label next-label">设备配网口令</text>
+    <input class="field" value="{{setupPassword}}" disabled="{{provisioning}}" placeholder="查看设备安装标签" password="true" bindinput="changeSetupPassword" />
+  </view>
+  <view wx:if="{{setupMode === 'BLE'}}" class="manual-fields">
+    <view class="section-head"><text class="field-label">家庭 Wi-Fi 名称</text><button class="text-btn" disabled="{{provisioning}}" bindtap="readCurrentWifi">读取当前网络</button></view>
+    <input class="field" value="{{wifiSsid}}" disabled="{{provisioning}}" placeholder="请输入 2.4GHz 家庭 Wi-Fi 名称" bindinput="changeWifiSsid" />
+    <text class="field-label next-label">家庭 Wi-Fi 密码</text>
+    <input class="field" value="{{wifiPassword}}" disabled="{{provisioning}}" placeholder="开放网络可留空" password="true" bindinput="changeWifiPassword" />
+    <text class="section-subtitle">网络密码仅通过近场加密连接传给设备。</text>
+    <button class="primary-btn connect-btn" loading="{{provisioning}}" disabled="{{provisioning || connecting || binding}}" bindtap="startBleProvisioning">{{wifiConnected ? '重新配网' : '开始蓝牙配网'}}</button>
+    <button wx:if="{{provisioning}}" class="text-btn" bindtap="cancelBleProvisioning">停止配网</button>
+    <text wx:if="{{bleStatus}}" class="wifi-status">{{bleStatus}}</text>
+    <view wx:if="{{bleError}}" class="section error-strip">{{bleError}}</view>
+  </view>
+  <view wx:else class="manual-fields">
+    <text class="section-subtitle">设备仍处于蓝牙配网状态时，再次触发设备配网入口以开启热点。</text>
+    <button class="secondary-btn connect-btn" loading="{{connecting}}" disabled="{{connecting || binding}}" bindtap="connectSetupWifi">连接设备热点</button>
+    <text wx:if="{{wifiStatus}}" class="wifi-status">{{wifiStatus}}</text>
+    <view class="browser-step">
+      <text>在手机系统浏览器打开 http://192.168.4.1，填写家庭 Wi-Fi 名称和密码。</text>
+      <button class="text-btn" bindtap="copySetupUrl">复制地址</button>
+    </view>
+  </view>
+
+  <view class="section step-head"><text class="step-number">3</text><text class="section-title">完成绑定</text></view>
+  <text class="section-subtitle">设备成功联网后，回到此页完成认领。联网与绑定是两个独立步骤。</text>
+  <button class="primary-btn finish-btn" loading="{{binding}}" disabled="{{binding || previewing || provisioning || connecting || !deviceId || (!claimCode && !hasClaimScene)}}" bindtap="claim">完成绑定</button>
+</view>

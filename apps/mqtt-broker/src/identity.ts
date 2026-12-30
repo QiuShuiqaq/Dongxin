@@ -9,6 +9,16 @@ export type BrokerIdentityConfig = {
   credentialPool: Pool | null;
 };
 
+export const BROKER_DISCONNECT_TOPIC = 'dongxin/v1/admin/disconnect';
+
+export function mayPublishBrokerTopic(clientId: string, topic: string): boolean {
+  if (clientId === 'dongxin-api-gateway') {
+    return topic === BROKER_DISCONNECT_TOPIC ||
+      /^dongxin\/v1\/devices\/[^/]+\/down\/(command|config|voice-test|audio-test|board-test)$/.test(topic);
+  }
+  return topic.startsWith(`dongxin/v1/devices/${clientId}/up/`);
+}
+
 export async function authenticateBrokerIdentity(
   clientId: string, username: string, password: string, config: BrokerIdentityConfig,
 ): Promise<boolean> {

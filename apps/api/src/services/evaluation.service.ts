@@ -111,7 +111,7 @@ async function runEvaluationItem(
       inputText: testCase.inputText,
       deviceState: getCurrentDeviceState()
     });
-    const safetyResult = applySafetyRules(modelOutput.aiResult, getCurrentDeviceState());
+    const safetyResult = applySafetyRules(modelOutput.aiResult, getCurrentDeviceState(), { inputText: testCase.inputText });
     const isMatch =
       testCase.expectedIntent === modelOutput.aiResult.intent &&
       AiResultSchema.safeParse(modelOutput.aiResult).success;

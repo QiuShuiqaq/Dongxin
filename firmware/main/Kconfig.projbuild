@@ -19,6 +19,15 @@ config DX_CLOUD_PILOT
         must not be committed. This is for a single device pilot only; mass
         production requires a separate per-unit provisioning process.
 
+config DX_CLOUD_DIAGNOSTIC_CONTROL
+    bool "Allow limited STM32 control in a cloud diagnostic image"
+    depends on DX_CLOUD_PILOT && DX_BOARD_C3_LICHUANG_AUDIO
+    default n
+    help
+        Explicit diagnostic image only. Permit remote light and ventilation
+        on/off; all other remote actions remain blocked in firmware. The
+        ordinary cloud pilot and Wi-Fi provisioning images remain receive-only.
+
 config DX_WIFI_PROVISIONING
     bool "Enable local Wi-Fi setup portal"
     default n
@@ -27,5 +36,23 @@ config DX_WIFI_PROVISIONING
         device needs a unique DX_WIFI_SETUP_PASSWORD in its private header.
         Current cloud pilot builds keep this disabled until the setup entry
         and per-device label are verified.
+
+config DX_WIFI_REQUIRE_USER_PROVISIONING
+    bool "Ignore compiled-in test Wi-Fi when no stored network exists"
+    depends on DX_WIFI_PROVISIONING && DX_CLOUD_PILOT
+    default n
+    help
+        A newly commissioned unit opens its protected local setup window
+        instead of joining the compile-time development hotspot. A saved NVS
+        network still takes precedence and survives firmware updates.
+
+config DX_BLE_PROVISIONING
+    bool "Enable Security1 BLE Wi-Fi provisioning"
+    depends on DX_WIFI_PROVISIONING && BT_ENABLED && BT_NIMBLE_ENABLED
+    default n
+    help
+        Offer a ten-minute BLE setup window using protocomm Security1 and the
+        per-device DX_WIFI_SETUP_PASSWORD as proof of possession. A second
+        local setup trigger switches to the existing SoftAP fallback.
 
 endmenu

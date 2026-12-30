@@ -22,19 +22,14 @@ const operationsSections = [
   ["records", "告警与日志"],
   ["knowledge", "知识库"],
   ["ai", "AI 运营"],
+  ["voice-validation", "语音验证"],
+  ["batch-testing", "批量测试"],
+  ["firmware", "固件烧录"],
   ["system", "系统状态"],
 ];
-const labSections = [
-  ["scenarios", "场景模拟"],
-  ["ai", "对话验证"],
-  ["speech", "语音模块"],
-  ["sets", "测试集"],
-];
-
 try {
   await verifyDevelopmentDesktop();
   await verifyOperationsDesktop();
-  await verifyLabDesktop();
   await verifyMobileConsole({
     baseUrl: "http://127.0.0.1:3010/",
     sections: developmentSections,
@@ -51,14 +46,6 @@ try {
     captureSection: "overview",
     screenshot: ".artifacts/operations-overview-mobile.png",
   });
-  await verifyMobileConsole({
-    baseUrl: "http://127.0.0.1:3020/lab.html",
-    sections: labSections,
-    navSelector: ".lab-sidebar nav button",
-    label: "云端研发工作台移动端",
-    captureSection: "scenarios",
-    screenshot: ".artifacts/lab-scenarios-mobile.png",
-  });
 } finally {
   await browser.close();
 }
@@ -67,7 +54,7 @@ if (failures.length) {
   console.error(failures.map((item) => `- ${item}`).join("\n"));
   process.exit(1);
 }
-console.log("[console-smoke] development, operations and cloud lab consoles passed");
+console.log("[console-smoke] development and operations consoles passed");
 
 async function verifyDevelopmentDesktop() {
   const context = await browser.newContext({
@@ -260,6 +247,26 @@ async function verifyOperationsDesktop() {
   await page.getByLabel('选择 ASR 测试音频').waitFor();
   await assertNoPageOverflow(page, '运营平台/服务配置');
   await page.screenshot({ path: '.artifacts/operations-ai-services-desktop.png', fullPage: true });
+  await page.locator('.ops-nav-group button', { hasText: '批量测试' }).click();
+  await page.locator('.ant-segmented-item', { hasText: '单条文本' }).click();
+  await page.getByLabel('单条测试语料').waitFor();
+  if (await page.getByRole('button', { name: '运行验证' }).isEnabled()) {
+    failures.push('运营平台/文本验证：空语料时仍能发起付费模型调用');
+  }
+  await page.locator('.ant-segmented-item', { hasText: '批量测试' }).click();
+  await page.getByRole('heading', { name: '任务记录' }).waitFor();
+  await page.getByRole('button', { name: '管理文本集' }).click();
+  const testSetDrawer = page.getByRole('dialog', { name: '管理测试集' });
+  await testSetDrawer.getByRole('button', { name: '新建测试集' }).click();
+  const testSetDialog = page.getByRole('dialog', { name: '新建测试集' });
+  await testSetDialog.getByLabel('测试集名称').waitFor();
+  await testSetDialog.locator('button.ant-modal-close').click();
+  await testSetDrawer.locator('button.ant-drawer-close').click();
+  await testSetDrawer.waitFor({ state: 'hidden' });
+  await page.locator('.ant-segmented-item', { hasText: '单条文本' }).click();
+  await assertNoPageOverflow(page, '运营平台/文本验证');
+  await page.screenshot({ path: '.artifacts/operations-ai-validation-desktop.png', fullPage: true });
+  await page.locator('.ops-nav-group button', { hasText: 'AI 运营' }).click();
   await page.locator('.ant-segmented-item', { hasText: '运行策略' }).click();
   await page.getByText("安静时段", { exact: true }).first().waitFor();
   await page.getByLabel("安静时段开始").waitFor();
@@ -281,34 +288,6 @@ async function verifyOperationsDesktop() {
     path: ".artifacts/operations-overview-desktop.png",
     fullPage: true,
   });
-  await context.close();
-}
-
-async function verifyLabDesktop() {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN' });
-  const page = await context.newPage();
-  page.setDefaultTimeout(10000);
-  monitor(page, '云端研发工作台');
-  await page.goto('http://127.0.0.1:3020/lab.html#scenarios', { waitUntil: 'networkidle' });
-  await page.getByRole('heading', { name: '场景模拟', exact: true }).waitFor();
-  await page.getByRole('heading', { name: '断网 · 固定命令' }).waitFor();
-  await page.getByRole('button', { name: '运行模拟' }).click();
-  await page.getByText('未发送 MQTT').waitFor();
-  await assertNoPageOverflow(page, '云端研发工作台/场景模拟');
-  await page.screenshot({ path: '.artifacts/lab-scenarios-desktop.png', fullPage: true });
-  await page.locator('.lab-sidebar nav button', { hasText: '对话验证' }).click();
-  await page.getByLabel('单条测试语料').waitFor();
-  if (await page.getByRole('button', { name: '运行验证' }).isEnabled()) {
-    failures.push('云端研发工作台/对话验证：空语料时仍能发起付费模型调用');
-  }
-  await assertNoPageOverflow(page, '云端研发工作台/对话验证');
-  await page.locator('.lab-sidebar nav button', { hasText: '语音模块' }).click();
-  await page.getByLabel('ASR 测试音频').waitFor();
-  await page.getByLabel('TTS 合成文本').waitFor();
-  await assertNoPageOverflow(page, '云端研发工作台/语音模块');
-  await page.locator('.lab-sidebar nav button', { hasText: '测试集' }).click();
-  await page.getByRole('button', { name: '新建测试集' }).waitFor();
-  await assertNoPageOverflow(page, '云端研发工作台/测试集');
   await context.close();
 }
 

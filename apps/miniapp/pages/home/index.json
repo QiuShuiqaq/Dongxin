@@ -1,4 +1,5 @@
 {
-  "navigationBarTitleText": "东信浴霸"
+  "navigationBarTitleText": "我的浴霸",
+  "enablePullDownRefresh": true
 }
 

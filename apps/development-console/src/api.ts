@@ -146,7 +146,7 @@ export interface LocalAgentJob {
   monitorMode: CiMonitorMode | null;
   receivedBytes: number;
   validFrames: number;
-  status: "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED";
+  status: "RUNNING" | "STOPPING" | "SUCCEEDED" | "FAILED" | "CANCELLED";
   startedAt: string;
   completedAt: string | null;
   exitCode: number | null;
@@ -324,6 +324,15 @@ const apiBaseUrl =
   import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:3077";
 const deviceAgentBaseUrl =
   import.meta.env.VITE_DEVICE_AGENT_URL || "http://127.0.0.1:3066";
+let localAgentPairingToken = "";
+
+export function setLocalAgentPairingToken(value: string): void {
+  localAgentPairingToken = value.trim();
+}
+
+export function getLocalAgentPairingToken(): string {
+  return localAgentPairingToken;
+}
 
 export async function getDevelopmentConsole(): Promise<DevelopmentConsoleData> {
   return request("/api/development/console");
@@ -798,9 +807,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 async function agentRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  if (!localAgentPairingToken) throw new Error("请先输入本机烧录助手的配对令牌");
   const response = await fetch(`${deviceAgentBaseUrl}${path}`, {
     ...init,
-    headers: { "Content-Type": "application/json", ...init?.headers },
+    credentials: "omit",
+    cache: "no-store",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${localAgentPairingToken}`, ...init?.headers },
   });
   const payload = (await response.json()) as T & { message?: string };
   if (!response.ok) throw new Error(payload.message || `本机烧录助手 HTTP ${response.status}`);

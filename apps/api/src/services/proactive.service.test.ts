@@ -6,7 +6,9 @@ import type { ProactiveSettings } from '@dongxin/shared';
 let deviceId = 'proactive-device-fixture';
 let settings: ProactiveSettings;
 let logs: Array<{ createdAt: string; payload: Record<string, unknown> }> = [];
-let plays: Array<{ text: string; listenAfterPlayback: boolean }> = [];
+let plays: Array<{ text: string; listenAfterPlayback: boolean; voice?: string }> = [];
+let preferredVoice: string | null = 'longxiaochun_v3';
+let householdSettings: ProactiveSettings | null = null;
 let busy = false;
 let online = true;
 let stageCount = 0;
@@ -16,6 +18,7 @@ const state = {
   updatedAt: new Date().toISOString(),
 };
 let occupancyWrites = 0;
+let conversationActive = false;
 const replace = (path: string, namedExports: Record<string, unknown>) =>
   mock.module(new URL(path, import.meta.url).href, { namedExports });
 replace('../repositories/system.repository.js', {
@@ -28,9 +31,9 @@ replace('./device.service.js', {
 });
 replace('./voiceModuleTest.service.js', {
   isDeviceAudioBusy: () => busy,
-  testTts: async (body: { text: string; listenAfterPlayback: boolean }, options: { onCreated?: (id: string) => void }) => {
+  testTts: async (body: { text: string; listenAfterPlayback: boolean; voice?: string }, options: { onCreated?: (id: string) => void }) => {
     options.onCreated?.('play-fixture');
-    plays.push({ text: body.text, listenAfterPlayback: body.listenAfterPlayback });
+    plays.push({ text: body.text, listenAfterPlayback: body.listenAfterPlayback, voice: body.voice });
     return { id: 'play-fixture' };
   },
 });
@@ -47,6 +50,13 @@ replace('./log.service.js', {
   listLogs: async () => logs,
 });
 replace('../repositories/deviceVolume.repository.js', { getDeviceVolume: async () => 20 });
+replace('../repositories/deviceVoicePersonalization.repository.js', {
+  getDeviceVoicePersonalization: async () => ({ ttsVoice: preferredVoice }),
+});
+replace('../repositories/consumer.repository.js', {
+  getConsumerDeviceProactiveSettings: async () => householdSettings,
+});
+replace('./companionConversation.service.js', { isDeviceConversationActive: () => conversationActive });
 const { handleProactiveEvent, simulateProactiveEvent, simulateProactiveEntrance } = await import('./proactive.service.js');
 
 beforeEach(() => {
@@ -58,10 +68,13 @@ beforeEach(() => {
   };
   logs = [];
   plays = [];
+  preferredVoice = 'longxiaochun_v3';
+  householdSettings = null;
   busy = false;
   online = true;
   stageCount = 0;
   occupancyWrites = 0;
+  conversationActive = false;
 });
 
 test('a real sensor entrance opens a conversation and per-device cooldown blocks repeats', async () => {
@@ -71,6 +84,7 @@ test('a real sensor entrance opens a conversation and per-device cooldown blocks
   assert.equal(first.shouldSpeak, true);
   assert.equal(plays.length, 1);
   assert.equal(plays[0]?.listenAfterPlayback, true);
+  assert.equal(plays[0]?.voice, preferredVoice);
   assert.equal(first.suggestedIntent, null);
   assert.equal(first.requiresConfirm, false);
   assert.equal(stageCount, 0);
@@ -125,6 +139,30 @@ test('quiet hours, busy playback and offline device suppress real sensor playbac
   assert.equal(plays.length, 0);
 });
 
+test('real sensor events do not interrupt an active production voice conversation', async () => {
+  settings.quietHours.enabled = false;
+  conversationActive = true;
+  const result = await handleProactiveEvent({ deviceId, eventType: 'OCCUPANCY_ENTER',
+    occurredAt: new Date().toISOString() }, true);
+  assert.equal(result.shouldSpeak, false);
+  assert.equal(plays.length, 0);
+});
+
+test('real sensor delivery requires a fresh, valid device timestamp', async () => {
+  settings.quietHours.enabled = false;
+  assert.equal((await handleProactiveEvent({ deviceId, eventType: 'OCCUPANCY_ENTER' }, true)).shouldSpeak, false);
+  assert.equal((await handleProactiveEvent({ deviceId, eventType: 'OCCUPANCY_ENTER', occurredAt: 'invalid' }, true)).shouldSpeak, false);
+  assert.equal(plays.length, 0);
+});
+
+test('a policy-only decision does not consume delivered speech cooldown', async () => {
+  settings.quietHours.enabled = false;
+  const event = { deviceId, eventType: 'OCCUPANCY_ENTER', occurredAt: new Date().toISOString() };
+  assert.equal((await handleProactiveEvent(event, false)).shouldSpeak, true);
+  assert.equal((await handleProactiveEvent(event, true)).shouldSpeak, true);
+  assert.equal(plays.length, 1);
+});
+
 test('development-only entrance does not alter real occupancy or consume real-event cooldown', async () => {
   settings.quietHours.enabled = false;
   const result = await simulateProactiveEntrance({ deviceId, playToDevice: false });
@@ -157,6 +195,7 @@ test('entrance speaks only supplied readings and opens listening without control
   assert.doesNotMatch(noReadings.decision.speak, /度|湿度|有点凉/);
   assert.equal(noReadings.decision.suggestedIntent, null);
   assert.equal(plays[0]?.listenAfterPlayback, true);
+  assert.equal(plays[0]?.voice, preferredVoice);
   assert.equal(stageCount, 0);
   const withReadings = await simulateProactiveEvent({ deviceId, eventType: 'OCCUPANCY_ENTER',
     ambientTemperature: 24, humidity: 65, playToDevice: false });
@@ -177,5 +216,22 @@ test('parallel sensor reports cannot start two prompts for one device', async ()
   settings.quietHours.enabled = false;
   const event = { deviceId, eventType: 'OCCUPANCY_ENTER', occurredAt: new Date().toISOString() };
   await Promise.all([handleProactiveEvent(event, true), handleProactiveEvent(event, true)]);
+  assert.equal(plays.length, 1);
+});
+
+test('household preference shapes greeting without overriding the global safety gate', async () => {
+  settings.quietHours.enabled = false;
+  householdSettings = {
+    ...settings, mode: 'RELAXED', enabled: true,
+    quietHours: { enabled: false, start: '22:00', end: '07:00' },
+  };
+  const event = { deviceId, eventType: 'OCCUPANCY_ENTER', hasOccupancy: true,
+    occurredAt: new Date().toISOString() };
+  const spoken = await handleProactiveEvent(event, true);
+  assert.equal(spoken.shouldSpeak, true);
+  assert.match(plays[0]?.text ?? '', /聊聊今天/);
+  settings.enabled = false;
+  const next = await handleProactiveEvent({ ...event, deviceId: `${deviceId}-other` }, true);
+  assert.equal(next.shouldSpeak, false);
   assert.equal(plays.length, 1);
 });

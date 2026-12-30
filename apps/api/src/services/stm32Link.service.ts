@@ -6,7 +6,7 @@ import {
 } from "../repositories/system.repository.js";
 import { getDevice } from "./deviceRegistry.service.js";
 
-const Stm32LinkReportSchema = z.object({
+export const Stm32LinkReportSchema = z.object({
   deviceId: z.string().min(1),
   direction: z.enum(["RX", "TX"]),
   eventType: z.enum([
@@ -17,6 +17,8 @@ const Stm32LinkReportSchema = z.object({
     "COMMAND_ACK_MISMATCH",
     "COMMAND_TIMEOUT",
     "FRAME_REJECTED",
+    "CI_WAKE",
+    "CI_LOCAL_APPLIED",
   ]),
   valid: z.boolean(),
   result: z.string(),

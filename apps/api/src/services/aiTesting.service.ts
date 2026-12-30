@@ -56,6 +56,7 @@ const StartBatchSchema = z.object({
   caseIds: z.array(z.string().min(1)).max(200).default([]),
   repeatCount: z.number().int().min(1).max(3).default(1),
   maxCases: z.number().int().min(1).max(200).default(50),
+  maxCostCny: z.number().positive().max(100).optional(),
 });
 
 const activeRuns = new Map<string, { cancelled: boolean; controller: AbortController }>();
@@ -278,6 +279,7 @@ export async function startBatchTest(requestBody: unknown): Promise<BatchTestRun
     asrDatasetName: source.dataset?.name ?? null,
     repeatCount: body.repeatCount,
     maxCases: body.maxCases,
+    maxCostCny: body.maxCostCny ?? null,
     caseIds: body.caseIds,
     summary: emptySummary(source.count * body.repeatCount),
     items: [],
@@ -315,8 +317,13 @@ export async function cancelBatchTest(runId: string): Promise<BatchTestRun> {
 
 export async function retryFailedBatchTest(runId: string): Promise<BatchTestRun> {
   const previous = await getBatchTestRun(runId);
-  const failedIds = [...new Set(previous.items.filter((item) => !item.passed && item.testCaseId).map((item) => item.testCaseId!))];
-  if (!failedIds.length && previous.kind !== "ASR") {
+  if (previous.status === 'QUEUED' || previous.status === 'RUNNING') {
+    throw new ApiError(409, 'BATCH_RUN_ACTIVE', '请先等待或停止当前任务');
+  }
+  const failedIds = [...new Set(previous.items.filter((item) => !item.passed)
+    .map((item) => previous.kind === 'ASR' ? item.datasetItemId : item.testCaseId)
+    .filter((id): id is string => Boolean(id)))];
+  if (!failedIds.length) {
     throw new ApiError(422, "NO_FAILED_ITEMS", "当前任务没有可重试的失败项");
   }
   return startBatchTest({
@@ -326,9 +333,10 @@ export async function retryFailedBatchTest(runId: string): Promise<BatchTestRun>
     deviceId: previous.deviceId ?? undefined,
     testSetId: previous.testSetId ?? undefined,
     asrDatasetId: previous.asrDatasetId ?? undefined,
-    caseIds: previous.kind === "ASR" ? [] : failedIds,
+    caseIds: failedIds,
     repeatCount: 1,
     maxCases: Math.max(failedIds.length, 1),
+    maxCostCny: previous.maxCostCny ?? undefined,
   });
 }
 
@@ -394,6 +402,14 @@ async function executeBatchRun(
         const item = await executeBatchItem(run, provider, sourceItem, sequence);
         if (activeRuns.get(run.id)?.cancelled) return;
         run = await persistRun({ ...run, items: [...run.items, item] });
+        if (run.maxCostCny !== null && run.summary.totalCostCny >= run.maxCostCny &&
+            run.summary.completed < run.summary.total) {
+          await persistRun({
+            ...run, status: 'CANCELLED', completedAt: new Date().toISOString(),
+            error: `已达到单批次估算费用阈值 ¥${run.maxCostCny.toFixed(2)}，剩余样本未运行`,
+          });
+          return;
+        }
       }
     }
     if (activeRuns.get(run.id)?.cancelled) return;
@@ -657,7 +673,9 @@ async function resolveBatchSource(
     if (!datasetId) throw new ApiError(422, "ASR_DATASET_REQUIRED", "ASR 批量测试必须选择音频测试集");
     const dataset = (await repository.listAsrDatasets()).find((item) => item.id === datasetId);
     if (!dataset) throw new ApiError(404, "ASR_DATASET_NOT_FOUND", "ASR 测试集不存在");
-    return { dataset, testSet: null, cases: [], count: Math.min(dataset.items.length, maxCases) };
+    const items = caseIds.length ? dataset.items.filter((item) => caseIds.includes(item.id)) : dataset.items;
+    const selected = items.slice(0, maxCases);
+    return { dataset: { ...dataset, items: selected }, testSet: null, cases: [], count: selected.length };
   }
   if (!testSetId) throw new ApiError(422, "TEST_SET_REQUIRED", "文本链路/LLM/TTS 批量测试必须选择文本测试集");
   const testSet = await getTestSet(testSetId);

@@ -54,6 +54,10 @@ static uint8_t ci_emit_type = 0U;
 static uint8_t ci_emit_semantic = 0U;
 static uint8_t ci_emit_sequence = 0U;
 volatile uint8_t dx_control_revision = 0U;
+static DX_Sensor_Sample dx_sensor_sample;
+static uint8_t dx_sensor_extension_enabled = 0U;
+static uint8_t dx_sensor_edge_sequence = 0U;
+static uint8_t dx_sensor_snapshot_ticks = 0U;
 /******************************************************************************************************
 	                                         串口数据 返回  						 
 
@@ -88,6 +92,19 @@ void Uart_Tx(unsigned char uart,unsigned char com0,unsigned char sw0,unsigned ch
   Tx_Reg[14] = ci_emit_type;
   Tx_Reg[15] = ci_emit_semantic;
   Tx_Reg[16] = ci_emit_sequence;
+ }
+ if (dx_sensor_extension_enabled != 0U) {
+  Tx_Reg[18] = 0x53U;
+  Tx_Reg[19] = 0x01U;
+  Tx_Reg[20] = dx_sensor_sample.valid_mask;
+  Tx_Reg[8] = (dx_sensor_sample.valid_mask & 0x01U) != 0U ? dx_sensor_sample.temperature_c : 0xFFU;
+  Tx_Reg[21] = (dx_sensor_sample.valid_mask & 0x02U) != 0U ? dx_sensor_sample.humidity_percent : 0xFFU;
+  Tx_Reg[22] = (dx_sensor_sample.valid_mask & 0x04U) != 0U ? dx_sensor_sample.presence : 0xFFU;
+  Tx_Reg[23] = dx_sensor_edge_sequence;
+  Tx_Reg[24] = dx_sensor_sample.installed_mask;
+  Tx_Reg[25] = dx_sensor_sample.fault_mask;
+  Tx_Reg[26] = (dx_sensor_sample.valid_mask & 0x08U) != 0U ? (uint8_t)dx_sensor_sample.running_minutes : 0xFFU;
+  Tx_Reg[27] = (dx_sensor_sample.valid_mask & 0x08U) != 0U ? (uint8_t)(dx_sensor_sample.running_minutes >> 8) : 0xFFU;
  }
 
  Tx_Reg[30] =	TX_End_H;								//尾H
@@ -139,9 +156,44 @@ void Uart_Tx_CI_Event(uint8_t event_type, uint8_t semantic_id, uint8_t event_seq
  ci_emit_type = event_type;
  ci_emit_semantic = semantic_id;
  ci_emit_sequence = event_sequence;
- /* uart=4 sends a valid status-shaped frame to the C3 port only. */
- Uart_Tx(4, 0xD0U, event_type, Ble_Stat, Status1);
+ /* Match the status path on both existing ports; the installed C3 port is
+  * identified by observing status frames, not by the original module label. */
+ Uart_Tx(1, 0xD0U, event_type, Ble_Stat, Status1);
  ci_emit_type = 0U;
+}
+
+void DX_Sensor_Report(const DX_Sensor_Sample *sample)
+{
+ uint8_t old_presence_valid;
+ uint8_t old_presence;
+ uint8_t new_presence_valid;
+ uint8_t old_valid_mask;
+ uint8_t old_fault_mask;
+ uint8_t old_installed_mask;
+ if (sample == 0) { return; }
+ old_presence_valid = dx_sensor_extension_enabled != 0U && (dx_sensor_sample.valid_mask & 0x04U) != 0U;
+ old_presence = dx_sensor_sample.presence;
+ old_valid_mask = dx_sensor_sample.valid_mask;
+ old_fault_mask = dx_sensor_sample.fault_mask;
+ old_installed_mask = dx_sensor_sample.installed_mask;
+ dx_sensor_sample = *sample;
+ dx_sensor_sample.installed_mask &= 0x07U;
+ dx_sensor_sample.fault_mask &= dx_sensor_sample.installed_mask;
+ dx_sensor_sample.valid_mask &= (uint8_t)((dx_sensor_sample.installed_mask | 0x08U) &
+                                            (uint8_t)~dx_sensor_sample.fault_mask);
+ if (dx_sensor_sample.temperature_c > 80U) { dx_sensor_sample.valid_mask &= (uint8_t)~0x01U; }
+ if (dx_sensor_sample.humidity_percent > 100U) { dx_sensor_sample.valid_mask &= (uint8_t)~0x02U; }
+ if (dx_sensor_sample.presence > 1U) { dx_sensor_sample.valid_mask &= (uint8_t)~0x04U; }
+ new_presence_valid = (dx_sensor_sample.valid_mask & 0x04U) != 0U;
+ dx_sensor_extension_enabled = 1U;
+ if (old_presence_valid != 0U && new_presence_valid != 0U && old_presence != dx_sensor_sample.presence) {
+  dx_sensor_edge_sequence++;
+  Uart_Tx(4, 0xD2U, dx_sensor_sample.presence, Ble_Stat, Status1);
+ } else if (old_valid_mask != dx_sensor_sample.valid_mask ||
+            old_fault_mask != dx_sensor_sample.fault_mask ||
+            old_installed_mask != dx_sensor_sample.installed_mask) {
+  Uart_Tx(4, 0x00U, 0U, Ble_Stat, Status1);
+ }
 }
 
 void Cler_ICO_Stat(void)		
@@ -830,7 +882,14 @@ void Pro_Control(unsigned char uart,unsigned char Command,unsigned char SW,unsig
 void Send_Attch_Net(void)
 {
  if (Net_Send_F == 1)									//发送查询时间标志位 500mS间隔
-    {Net_Send_F = 0;		
+    {Net_Send_F = 0;
+     if (dx_sensor_extension_enabled != 0U) {
+      dx_sensor_snapshot_ticks++;
+      if (dx_sensor_snapshot_ticks >= 60U) {
+       dx_sensor_snapshot_ticks = 0U;
+       Uart_Tx(4, 0x00U, 0U, Ble_Stat, Status1);
+      }
+     }
 	 if (delay_1_Minute != 0)							//【上电1分钟配网延时】	
 		{
 		 Uart_Tx(2,Command_Net_Stat,0,0,Status1);		//[串口发送] 鸿蒙 查询模组网络状态 0xA3	

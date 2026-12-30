@@ -6,6 +6,7 @@ import {
   filterProductionVoiceHistory,
   pruneProductionVoiceHistory,
   setProductionVoiceHistoryPool,
+  summarizeFileDeviceVoiceUsage,
   type ProductionVoiceHistoryRecord,
 } from './productionVoiceHistory.repository.js';
 
@@ -42,6 +43,37 @@ test('production history accepts text metadata only', () => {
     () => ProductionVoiceHistoryRecordSchema.parse({ ...record(), pcm: [0, 1] }),
     /unrecognized_key/,
   );
+});
+
+test('production history preserves measured stage durations and leaves skipped stages unknown', () => {
+  const measured = record({ turnId: 'pipeline-turn-1', queueLatencyMs: 42,
+    stageLatencies: { ASR: 401, LLM: 15002, TTS: null } });
+  const parsed = ProductionVoiceHistoryRecordSchema.parse(measured);
+  assert.equal(parsed.stageLatencies?.LLM, 15002);
+  assert.equal(parsed.stageLatencies?.TTS, null);
+  assert.equal(parsed.queueLatencyMs, 42);
+  assert.throws(() => ProductionVoiceHistoryRecordSchema.parse({ ...measured,
+    stageLatencies: { ASR: -1, LLM: 0, TTS: null } }));
+});
+
+test('device usage scopes dates and devices, preserving unknown and unattributed costs', () => {
+  const summary = summarizeFileDeviceVoiceUsage([
+    record({ costCny: 0.06, costBreakdown: { asrCny: 0.01, llmCny: 0.02, ttsCny: 0.03 }, stageRequests: { ASR: true, LLM: true, TTS: true } }),
+    record({ costCny: 0.04 }),
+    record({ costCny: 0.01, costIncomplete: true, costBreakdown: { asrCny: 0.01, llmCny: 0, ttsCny: 0 }, stageRequests: { ASR: true, LLM: true, TTS: false } }),
+    record({ costCny: null }),
+    record({ deviceId: 'DX-002', costCny: 10 }),
+    record({ createdAt: '2026-10-31T23:59:59.000Z', costCny: 10 }),
+  ], 'DX-001', '2026-11-01', '2026-11-11');
+  assert.equal(summary.turns, 4);
+  assert.equal(summary.unpricedTurns, 2);
+  assert.equal(summary.totalEstimatedCostCny, 0.11);
+  assert.equal(summary.unattributedEstimatedCostCny, 0.04);
+  assert.deepEqual(summary.byStage, [
+    { stage: 'ASR', requests: 2, estimatedCostCny: 0.02 },
+    { stage: 'LLM', requests: 2, estimatedCostCny: 0.02 },
+    { stage: 'TTS', requests: 1, estimatedCostCny: 0.03 },
+  ]);
 });
 
 test('production history is pruned to 90 days and filtered newest first', () => {

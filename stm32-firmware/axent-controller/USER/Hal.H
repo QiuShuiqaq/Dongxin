@@ -163,6 +163,18 @@ extern void Check_BLE_Uart1(void);									//BLE   串口数据检测
 extern void Check_Homen_Uart2(void);								//鸿蒙  串口数据检测
 extern void Check_CI1302_Uart3(void);
 extern void Uart_Tx_CI_Event(uint8_t event_type, uint8_t semantic_id, uint8_t event_sequence);
+
+/* Hardware driver calls this only with a debounced, current sensor sample. */
+typedef struct {
+ uint8_t installed_mask; /* bit0 temperature, bit1 humidity, bit2 presence */
+ uint8_t valid_mask;     /* bit3 running minutes */
+ uint8_t fault_mask;
+ uint8_t temperature_c;
+ uint8_t humidity_percent;
+ uint8_t presence;       /* 0 absent, 1 present */
+ uint16_t running_minutes;
+} DX_Sensor_Sample;
+extern void DX_Sensor_Report(const DX_Sensor_Sample *sample);
 extern void Tim2_Init(void);
 extern void TIM4_PWM_Init (void);
 extern void TIM3_Cap_Init (void);

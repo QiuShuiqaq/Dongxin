@@ -1,0 +1,38 @@
+<view class="page">
+  <text class="eyebrow">FAMILY ACCESS</text>
+  <text class="page-title">家庭成员</text>
+
+  <view wx:if="{{loading}}" class="section-subtitle section">正在读取家庭成员…</view>
+  <view wx:if="{{error}}" class="section error-strip">{{error}}</view>
+
+  <view wx:if="{{device}}" class="section">
+    <view class="section-head"><text class="section-title">{{device.name || device.id}}</text><text class="pill">{{isOwner ? '设备主人' : '家庭成员'}}</text></view>
+    <view class="member-list">
+      <view wx:for="{{members}}" wx:key="userId" class="list-row">
+        <view class="list-main"><text class="list-label">{{item.name}}</text><text class="list-detail">{{item.label}} · {{item.shortId}}</text></view>
+        <button wx:if="{{isOwner &amp;&amp; item.role !== 'OWNER'}}" class="remove-btn" data-user-id="{{item.userId}}" bindtap="removeMember">移除</button>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{device &amp;&amp; isOwner}}" class="section">
+    <text class="section-title">邀请家人</text>
+    <text class="section-subtitle">邀请码短时有效。家人加入后可控制设备，但不能查看你的 AI 对话。</text>
+    <button class="secondary-btn invite-btn" loading="{{busy}}" disabled="{{busy}}" bindtap="generateInvitation">生成邀请</button>
+    <view wx:if="{{invitation}}" class="invite-result">
+      <text class="invite-code">{{invitation.code}}</text>
+      <text class="list-detail">有效至 {{invitation.expiresAt}}</text>
+      <view class="invite-actions"><button class="text-btn" bindtap="copyInvitation">复制邀请码</button><button class="text-btn" open-type="share">微信分享</button></view>
+    </view>
+  </view>
+
+  <view class="section">
+    <text class="section-title">加入家人的设备</text>
+    <text class="section-subtitle">收到邀请后，在这里输入邀请码。</text>
+    <input class="field invite-field" value="{{inviteCode}}" placeholder="输入邀请码" maxlength="64" bindinput="changeInviteCode" />
+    <button class="primary-btn" disabled="{{busy || !inviteCode}}" loading="{{busy}}" bindtap="redeemInvitation">加入家庭</button>
+  </view>
+  <view wx:if="{{device &amp;&amp; !isOwner}}" class="section">
+    <button class="leave-btn" disabled="{{busy}}" bindtap="leaveFamily">退出这台设备</button>
+  </view>
+</view>

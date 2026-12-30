@@ -1,9 +1,17 @@
 import type { KnowledgeDocument, KnowledgeSource } from '@dongxin/shared';
 import { expandedKnowledgeDocuments } from './knowledgeCuratedExpansion.js';
+import { companyAdditionalKnowledgeDocuments } from './knowledgeCompanyAddition.js';
+import { companyRecordKnowledgeDocuments } from './knowledgeCompanyRecords.js';
 
 const createdAt = '2026-10-27T00:00:00.000Z';
 
 const sourceCatalogue: KnowledgeSource[] = [
+  { id: 'dx-ip-public', title: '东信知识产权清单（可答条目）', fileName: '东信知识产权清单(陆).xlsx',
+    relativePath: '公司资料收集（嘉/东信知识产权清单(陆).xlsx', kind: 'SPREADSHEET', processingStatus: 'EXTRACTED',
+    note: '仅整理未标注失效、弃权或缺证书的清单条目；法律状态以官方登记为准，不推断具体产品功能。' },
+  { id: 'dx-award-public', title: '东信荣誉清单（可答条目）', fileName: '荣誉小集（陆）.xlsx',
+    relativePath: '公司资料收集（嘉/荣誉小集（陆）.xlsx', kind: 'SPREADSHEET', processingStatus: 'EXTRACTED',
+    note: '仅整理清单中期限明确的部分条目；当前有效性以证书和主管部门公示为准。' },
   { id: 'dx-company-20260917', title: '东信企业简介（2026.9.17）', fileName: '东信-企业简介2026.9.17.pptx', relativePath: '公司资料收集（嘉/东信-企业简介2026.9.17.pptx', kind: 'PRESENTATION', processingStatus: 'EXTRACTED', note: '企业背景来源；宣传数字与其他版本不一致时不作为回答依据。' },
   { id: 'dx-company-new', title: '浙江东信电器企业介绍', fileName: '浙江东信电器-企业介绍（牛）.pptx', relativePath: '公司资料收集（嘉/浙江东信电器-企业介绍（牛）.pptx', kind: 'PRESENTATION', processingStatus: 'EXTRACTED', note: '企业背景来源；仅采用可交叉核对的事实。' },
   { id: 'dx-company-legacy', title: '浙江东信电器有限公司简介（吉柏利）', fileName: '浙江东信电器有限公司简介 (吉柏利).pptx', relativePath: '公司资料收集（嘉/浙江东信电器有限公司简介 (吉柏利).pptx', kind: 'PRESENTATION', processingStatus: 'EXTRACTED', note: '较早版本，仅供对照。' },
@@ -52,6 +60,8 @@ function entry(input: Pick<KnowledgeDocument, 'id' | 'title' | 'category' | 'con
 
 export const initialKnowledgeDocuments: KnowledgeDocument[] = [
   ...expandedKnowledgeDocuments,
+  ...companyAdditionalKnowledgeDocuments,
+  ...companyRecordKnowledgeDocuments,
   entry({
     id: 'dx-company-about', title: '东信是一家什么企业？', category: 'OTHER',
     content: '浙江东信电器有限公司是一家位于浙江嘉兴的电器制造企业，主要从事浴霸等集成吊顶电器及相关产品的研发和生产。',
