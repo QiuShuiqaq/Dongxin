@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh" data-theme="dark">
+<html lang="zh" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1506,7 +1506,7 @@ function applyTheme(theme){
   $("#iconMoon").style.display=theme==="dark"?"block":"none";
   localStorage.setItem("dongxin-theme",theme);
 }
-function initTheme(){applyTheme(localStorage.getItem("dongxin-theme")||"dark");}
+function initTheme(){applyTheme(localStorage.getItem("dongxin-theme")||"light");}
 $("#themeToggle").addEventListener("click",()=>{
   const cur=document.documentElement.dataset.theme;
   applyTheme(cur==="dark"?"light":"dark");
