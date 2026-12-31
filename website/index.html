@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="zh" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>浙江东信电器有限公司 | Zhejiang Dongxin Electric</title>
+<meta name="description" content="浙江东信电器有限公司 — 集成吊顶电器、室内取暖器、集成墙面与小家电的研发制造企业，提供 OEM / ODM 合作。">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Unbounded:wght@500;700;900&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
+<style>
+/* ============ 主题变量 ============ */
+:root[data-theme="light"]{
+  --bg:#F5F6F8; --bg-2:#ECEFF3; --card:#FFFFFF; --card-2:#F1F4F7;
+  --ink:#141B23; --ink-soft:#3A4652; --muted:#66727F;
+  --line:rgba(20,27,35,.12); --line-soft:rgba(20,27,35,.07);
+  --brand:#B97A2E; --brand-2:#C98A3E; --brand-3:#8A5A20;
+  --grad:linear-gradient(135deg,#C98A3E 0%,#B97A2E 100%);
+  --on-brand:#FFFFFF; --mist:rgba(185,122,46,.12);
+  --shadow-card:0 18px 44px rgba(20,27,35,.12);
+  --glow:0 8px 24px rgba(185,122,46,.22);
+  --aura1:rgba(120,140,160,.18); --aura2:rgba(150,165,180,.14); --aura3:rgba(185,122,46,.08);
+}
+:root[data-theme="dark"]{
+  --bg:#0B1018; --bg-2:#111826; --card:#161F2D; --card-2:#1C2735;
+  --ink:#F6F6F7; --ink-soft:#C9D2DC; --muted:#8A97A6;
+  --line:rgba(255,255,255,.10); --line-soft:rgba(255,255,255,.06);
+  --brand:#EFBE86; --brand-2:#F1C388; --brand-3:#E8A865;
+  --grad:linear-gradient(135deg,#F1C388 0%,#E8A865 100%);
+  --on-brand:#221708; --mist:rgba(239,190,134,.12);
+  --shadow-card:0 24px 60px rgba(0,0,0,.40);
+  --glow:0 8px 24px rgba(232,168,101,.26);
+  --aura1:rgba(47,59,77,.55); --aura2:rgba(24,33,45,.55); --aura3:rgba(239,190,134,.07);
+}
+:root{
+  --font-display:"Unbounded","Manrope","Noto Sans SC",system-ui,sans-serif;
+  --font-body:"Manrope","Noto Sans SC",system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font-body);background:var(--bg);color:var(--ink);line-height:1.7;
+  -webkit-font-smoothing:antialiased;transition:background .3s ease,color .3s ease;overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(1100px 600px at 80% -12%, var(--aura1), transparent 60%),
+    radial-gradient(820px 520px at 6% 20%, var(--aura2), transparent 55%),
+    radial-gradient(900px 500px at 50% 108%, var(--aura3), transparent 60%);
+}
+main{position:relative;z-index:1}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+ul{list-style:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+
+/* ============ 通用 ============ */
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12.5px;font-weight:700;letter-spacing:.16em;color:var(--brand-2);text-transform:uppercase}
+.eyebrow::before{content:"";width:26px;height:2px;background:var(--grad)}
+.sec-title{font-family:var(--font-display);font-size:clamp(1.7rem,3.2vw,2.5rem);font-weight:800;line-height:1.22;letter-spacing:-.01em}
+.sec-sub{color:var(--muted);max-width:640px}
+.section{padding:72px 0}
+.sec-head{max-width:680px;margin-bottom:28px}
+.sec-head .sec-sub{margin-top:12px}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  .reveal{opacity:1;transform:none;transition:none}
+  html{scroll-behavior:auto}
+}
+
+/* ============ 导航 ============ */
+.nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line-soft)}
+.nav-inner{display:flex;align-items:center;gap:26px;height:72px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.02em}
+.brand-mark{width:38px;height:38px;flex:none;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;box-shadow:var(--glow)}
+.brand-mark svg{width:20px;height:20px;stroke:var(--on-brand);fill:none;stroke-width:2.2;stroke-linejoin:round}
+.brand-name{font-family:var(--font-display);font-size:16px;line-height:1.1}
+.brand-name small{display:block;font-family:var(--font-body);font-size:9.5px;font-weight:600;color:var(--muted);letter-spacing:.20em}
+.nav-links{display:flex;gap:22px;margin-left:auto}
+.nav-links a{font-size:14.5px;font-weight:600;color:var(--ink-soft);padding:6px 0;position:relative}
+.nav-links a:hover{color:var(--ink)}
+.nav-links a.active{color:var(--brand-2)}
+.nav-links a.active::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;background:var(--grad);border-radius:2px}
+.tools{display:flex;align-items:center;gap:10px}
+.icon-btn{width:38px;height:38px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:border-color .2s}
+.icon-btn:hover{border-color:var(--brand-2)}
+.icon-btn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8}
+.lang{display:flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;background:var(--card)}
+.lang select{font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;border:0;background:transparent;color:var(--muted);padding:5px 10px;border-radius:999px;outline:none}
+.lang select option{color:var(--ink);background:var(--card)}
+.nav-toggle{display:none;background:none;border:0;cursor:pointer;color:var(--ink)}
+.nav-toggle svg{width:26px;height:26px;stroke:currentColor}
+
+/* ============ 页头（内页） ============ */
+.page-header{padding:72px 0 40px}
+.page-header .eyebrow{justify-content:center}
+.page-header h1{font-family:var(--font-display);font-size:clamp(2rem,4vw,3rem);font-weight:800;letter-spacing:-.01em;margin:18px 0 14px}
+.page-header p{color:var(--muted);max-width:640px}
+
+/* ============ Hero ============ */
+.hero{padding:64px 0 80px}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+.hero h1{font-family:var(--font-display);font-size:clamp(2.5rem,5vw,3.9rem);font-weight:900;line-height:1.12;letter-spacing:-.02em;margin:22px 0}
+.hero h1 .accent{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-sub{font-size:16.5px;color:var(--ink-soft);max-width:520px}
+.hero-cta{display:flex;gap:14px;margin-top:32px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:15px;padding:13px 26px;border-radius:999px;cursor:pointer;border:1px solid transparent}
+.btn-primary{background:var(--grad);color:var(--on-brand);box-shadow:var(--glow)}
+.btn-primary:hover{filter:brightness(1.1)}
+.btn-ghost{border:1px solid var(--line);background:color-mix(in srgb,var(--card) 70%,transparent);color:var(--ink)}
+.btn-ghost:hover{border-color:var(--brand-2)}
+.hero-meta{display:flex;gap:30px;margin-top:40px;flex-wrap:wrap}
+.hero-meta div{display:flex;flex-direction:column}
+.hero-meta b{font-family:var(--font-display);font-size:18px;font-weight:800}
+.hero-meta span{font-size:12.5px;color:var(--muted)}
+.hero-media{position:relative}
+.hero-media img{border-radius:20px;border:1px solid var(--line);box-shadow:var(--shadow-card);width:100%;height:460px;object-fit:cover}
+.hero-media .tag{position:absolute;left:20px;bottom:20px;background:color-mix(in srgb,var(--card) 90%,transparent);border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-size:13px;font-weight:700;box-shadow:var(--shadow-card)}
+
+/* ============ 数据条 ============ */
+.stat-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:44px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px 24px}
+.stat b{font-family:var(--font-display);font-size:26px;font-weight:900;color:var(--brand-2);display:block}
+.stat span{font-size:13px;color:var(--muted)}
+
+/* ============ 卡片网格 ============ */
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:26px}
+.grid-cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:22px;margin-top:26px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px 24px;transition:transform .3s ease,border-color .3s ease,box-shadow .3s ease}
+.card:hover{transform:translateY(-6px);border-color:var(--brand-2);box-shadow:var(--shadow-card)}
+.card .icon{width:46px;height:46px;border-radius:14px;background:var(--mist);display:flex;align-items:center;justify-content:center;margin-bottom:18px}
+.card .icon svg{width:24px;height:24px;stroke:var(--brand-2);fill:none;stroke-width:1.8}
+.card h3{font-size:16.5px;font-weight:700;margin-bottom:10px}
+.card p{font-size:14px;color:var(--muted)}
+.card .link{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:13.5px;font-weight:700;color:var(--brand-2)}
+
+/* ============ 产品卡 ============ */
+.p-card{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;transition:transform .3s ease,border-color .3s ease,box-shadow .3s ease;display:flex;flex-direction:column}
+.p-card:hover{transform:translateY(-6px);border-color:var(--brand-2);box-shadow:var(--shadow-card)}
+.p-card .p-img{height:200px;overflow:hidden;border-bottom:1px solid var(--line);background:var(--card-2);display:flex;align-items:center;justify-content:center}
+.p-card .p-img img{width:100%;height:100%;object-fit:contain;padding:16px}
+.p-card .p-body{padding:22px 22px 24px;display:flex;flex-direction:column;gap:10px;flex:1}
+.p-card .p-cat{font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--brand-2);text-transform:uppercase}
+.p-card h3{font-size:16.5px;font-weight:700}
+.p-card p{font-size:13.5px;color:var(--muted)}
+.p-card .p-foot{margin-top:auto;padding-top:14px;display:flex;align-items:center;justify-content:space-between}
+.p-card .p-code{font-size:12.5px;color:var(--muted);font-family:var(--font-display)}
+.p-badge{display:inline-flex;align-items:center;border:1px solid var(--line-soft);background:var(--mist);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;color:var(--brand-2)}
+
+/* ============ 图文交替 ============ */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.split img{border-radius:20px;border:1px solid var(--line);box-shadow:var(--shadow-card);height:380px;width:100%;object-fit:cover}
+.split p{color:var(--ink-soft);margin-top:16px}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:34px}
+.fact{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.fact b{font-family:var(--font-display);font-size:15.5px;font-weight:800;display:block;line-height:1.35}
+.fact span{font-size:12.5px;color:var(--muted)}
+
+/* ============ 产品带 ============ */
+.band{background:var(--card-2);border:1px solid var(--line);border-radius:26px;padding:44px}
+.band-grid{display:grid;grid-template-columns:.95fr 1.05fr;gap:44px;align-items:center}
+.band img{border-radius:18px;border:1px solid var(--line);height:400px;width:100%;object-fit:cover}
+.points{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:26px}
+.point{border:1px solid var(--line);border-radius:16px;padding:22px;background:var(--card)}
+.point h3{font-size:15.5px;font-weight:700;margin-bottom:8px}
+.point p{font-size:13.5px;color:var(--muted)}
+
+/* ============ 三维拆解 ============ */
+.sec-head{max-width:680px;margin-bottom:28px}
+.sec-head .sec-sub{margin-top:12px}
+.teardown{position:relative;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:#0B1018;box-shadow:var(--shadow-card)}
+.teardown iframe{display:block;width:100%;height:520px;border:0;background:#0B1018}
+.teardown-hint{position:absolute;left:20px;bottom:16px;font-size:12.5px;font-weight:600;color:#C9D2DC;background:rgba(11,16,24,.72);border:1px solid var(--line);border-radius:999px;padding:8px 14px;pointer-events:none}
+
+/* ============ 品质 ============ */
+.caps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:40px}
+.cap{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px}
+.cap .num{font-family:var(--font-display);font-size:14px;color:var(--brand-2);font-weight:700;letter-spacing:.1em}
+.cap h3{font-size:16px;font-weight:700;margin:12px 0 8px}
+.cap p{font-size:14px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.chip{background:var(--mist);border:1px solid var(--line-soft);border-radius:999px;padding:10px 18px;font-weight:700;font-size:14px;color:var(--ink-soft)}
+.steps{display:flex;align-items:center;gap:0;margin-top:40px;border-top:1px solid var(--line);padding-top:30px;flex-wrap:wrap}
+.step{flex:1;min-width:160px}
+.step b{font-size:15px;font-weight:700;display:block}
+.step span{font-size:12.5px;color:var(--muted)}
+.step-arrow{color:var(--brand-2);font-size:20px;padding:0 18px}
+.cred-note{font-size:13px;color:var(--muted);margin-top:14px}
+.cred-tags{display:flex;flex-wrap:wrap;gap:14px;margin-top:30px}
+.cred-tag{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:14.5px}
+
+/* ============ 型号详情 ============ */
+.breadcrumb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted);margin-bottom:26px}
+.breadcrumb a{color:var(--brand-2);font-weight:600}
+.breadcrumb .sep{opacity:.5}
+.product-layout{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}
+.product-layout .p-img{border-radius:20px;border:1px solid var(--line);box-shadow:var(--shadow-card);overflow:hidden}
+.product-layout .p-img img{width:100%;height:420px;object-fit:cover}
+.p-sheet{display:block;border-radius:20px;border:1px solid var(--line);box-shadow:var(--shadow-card);overflow:hidden;background:#fff;line-height:0}
+.p-sheet img{width:100%;height:auto;display:block;object-fit:contain}
+.p-empty{display:flex;align-items:center;justify-content:center;border:1.5px dashed var(--line);background:var(--card-2)}
+.product-layout .p-empty{min-height:420px;border-radius:20px}
+.band-media .p-empty{min-height:280px;border-radius:20px}
+.p-empty span{font-size:14px;font-weight:600;color:var(--muted);letter-spacing:.1em}
+.spec-table{width:100%;border-collapse:collapse;margin-top:22px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.spec-table th,.spec-table td{padding:14px 18px;font-size:14px;border-bottom:1px solid var(--line-soft);text-align:left}
+.spec-table th{width:42%;color:var(--muted);font-weight:600;background:var(--card-2)}
+.spec-table td{font-weight:600}
+.feat-list{margin-top:22px;display:grid;gap:14px}
+.feat-list li{display:flex;gap:12px;align-items:flex-start;color:var(--ink-soft);font-size:14.5px}
+.feat-list li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--brand-3);margin-top:9px}
+.detail-actions{display:flex;gap:14px;margin-top:30px;flex-wrap:wrap}
+.note{margin-top:18px;font-size:12.5px;color:var(--muted)}
+
+/* ============ 时间线 ============ */
+.timeline{margin-top:34px;display:grid;gap:0}
+.tl-item{display:grid;grid-template-columns:120px 1fr;gap:24px;padding:22px 0;border-top:1px solid var(--line-soft)}
+.tl-item .tl-year{font-family:var(--font-display);font-weight:800;color:var(--brand-2)}
+.tl-item .tl-body b{display:block;margin-bottom:4px}
+.tl-item .tl-body span{font-size:13.5px;color:var(--muted)}
+
+/* ============ 合作流程 / FAQ ============ */
+.proc-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:18px;margin-top:34px}
+.proc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px 20px}
+.proc .num{font-family:var(--font-display);font-weight:800;color:var(--brand-2);font-size:15px}
+.proc h3{font-size:15px;font-weight:700;margin:10px 0 6px}
+.proc p{font-size:13px;color:var(--muted)}
+.dim-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:26px}
+.dim{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.dim h3{font-size:15px;font-weight:700;margin-bottom:6px}
+.dim p{font-size:13.5px;color:var(--muted)}
+.faq{display:grid;gap:16px;margin-top:26px}
+.faq-item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 24px}
+.faq-item h3{font-size:15.5px;font-weight:700;margin-bottom:8px}
+.faq-item p{font-size:14px;color:var(--muted)}
+
+/* ============ 联系 ============ */
+.contact-grid{display:grid;grid-template-columns:.85fr 1.15fr;gap:40px;align-items:start}
+.contact-list{display:grid;gap:18px}
+.contact-item{display:flex;gap:16px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.contact-item .icon{width:40px;height:40px;border-radius:12px;background:var(--mist);display:flex;align-items:center;justify-content:center;flex:none}
+.contact-item .icon svg{width:21px;height:21px;stroke:var(--brand-2);fill:none;stroke-width:1.8}
+.contact-item b{display:block;font-size:13px;color:var(--muted);font-weight:500}
+.contact-item span{font-size:15.5px;font-weight:700}
+.form-card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:34px}
+.form-row{margin-bottom:18px}
+.form-row label{display:block;font-size:13px;font-weight:700;margin-bottom:8px}
+.form-row input,.form-row textarea{width:100%;background:var(--bg-2);border:1px solid var(--line);border-radius:12px;padding:13px 15px;color:var(--ink);font-family:inherit;font-size:15px}
+.form-row input:focus,.form-row textarea:focus{outline:none;border-color:var(--brand-2)}
+.form-row textarea{min-height:120px;resize:vertical}
+.form-note{font-size:12.5px;color:var(--muted);margin-top:14px}
+.form-status{margin-top:14px;font-size:14px;font-weight:700;color:var(--brand-2);display:none}
+.mail-link{color:var(--brand-2);text-decoration:none}
+.mail-link:hover{text-decoration:underline}
+.mail-lead{font-size:14.5px;color:var(--ink-soft);line-height:1.7;margin-bottom:22px}
+.mail-big{display:block;font-size:clamp(17px,2.2vw,22px);font-weight:800;color:var(--ink);text-decoration:none;margin-bottom:24px;word-break:break-all}
+.mail-to{display:inline-flex;align-items:center;gap:9px}
+.mail-to .mail-ic{display:inline-flex}
+.mail-to .mail-ic svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8}
+
+/* ============ CTA ============ */
+.cta{background:var(--grad);color:var(--on-brand);border-radius:26px;padding:44px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;box-shadow:var(--glow)}
+.cta h2{font-family:var(--font-display);font-size:clamp(1.5rem,2.6vw,2rem);font-weight:800}
+.cta p{opacity:.9;margin-top:8px}
+.cta .btn{background:#fff;color:var(--brand-3)}
+
+/* ============ Footer ============ */
+footer{border-top:1px solid var(--line-soft);padding:56px 0 26px;margin-top:60px;background:var(--bg-2)}
+.foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:40px}
+footer h4{font-size:14px;font-weight:700;margin-bottom:16px}
+footer li{margin-bottom:10px;font-size:14px;color:var(--muted)}
+footer li a:hover{color:var(--brand-2)}
+.foot-about p{font-size:14px;color:var(--muted);max-width:320px}
+.foot-bottom{border-top:1px solid var(--line-soft);margin-top:40px;padding-top:22px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+
+/* ============ 响应式 ============ */
+@media (max-width:980px){
+  .hero-grid,.split,.band-grid,.contact-grid,.product-layout{grid-template-columns:1fr;gap:36px}
+  .grid-4,.adv-grid,.stat-strip{grid-template-columns:repeat(2,1fr)}
+  .grid-3,.caps,.dim-grid{grid-template-columns:1fr}
+  .proc-grid{grid-template-columns:repeat(2,1fr)}
+  .band{padding:28px}
+  .hero-media img,.band img,.split img{height:320px}
+}
+@media (max-width:680px){
+  .nav-links{position:absolute;top:72px;left:0;right:0;background:var(--bg);flex-direction:column;gap:0;padding:12px 28px;border-bottom:1px solid var(--line);display:none}
+  .nav-links.open{display:flex}
+  .nav-links a{padding:14px 0;border-bottom:1px solid var(--line-soft)}
+  .nav-toggle{display:block}
+  .grid-4,.grid-3,.points,.facts,.adv-grid,.stat-strip,.dim-grid{grid-template-columns:1fr}
+  .proc-grid{grid-template-columns:1fr}
+  .section{padding:52px 0}
+  .foot-grid{grid-template-columns:1fr}
+  .cta{padding:28px}
+  .teardown iframe{height:380px}
+}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#/home" data-link="home">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 13 L12 6 L20 13"/><path d="M7 13v6h10v-6"/>
+      </svg>
+      <span class="brand-name">东信<small>DONGXIN ELECTRIC</small></span>
+    </a>
+    <nav class="nav-links" id="navLinks">
+      <a href="#/home" data-link="home" data-i18n="nav.home">首页</a>
+      <a href="#/products" data-link="products" data-i18n="nav.products">产品中心</a>
+      <a href="#/about" data-link="about" data-i18n="nav.about">关于东信</a>
+      <a href="#/quality" data-link="quality" data-i18n="nav.quality">研发品质</a>
+      <a href="#/partnership" data-link="partnership" data-i18n="nav.partnership">合作</a>
+      <a href="#/contact" data-link="contact" data-i18n="nav.contact">联系我们</a>
+    </nav>
+    <div class="tools">
+      <button class="icon-btn" id="themeToggle" aria-label="Toggle theme">
+        <svg id="iconSun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg id="iconMoon" viewBox="0 0 24 24" style="display:none"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
+      </button>
+      <div class="lang" id="langGroup" role="group" aria-label="Language"></div>
+      <button class="nav-toggle" id="navToggle" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-about">
+        <h4>东信 DONGXIN</h4>
+        <p data-i18n="footer.about">浙江东信电器有限公司，专注家庭舒适环境电器的研发与制造。</p>
+      </div>
+      <div>
+        <h4 data-i18n="footer.business">业务板块</h4>
+        <ul>
+          <li><a href="#/products" data-i18n="biz.b1_t">集成吊顶取暖器（浴霸）</a></li>
+          <li><a href="#/products" data-i18n="biz.b2_t">集成照明（平板灯）</a></li>
+          <li><a href="#/products" data-i18n="biz.b3_t">室内取暖器</a></li>
+          <li><a href="#/products" data-i18n="biz.b4_t">集成墙面</a></li>
+          <li><a href="#/products" data-i18n="biz.b5_t">换气扇与小家电</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 data-i18n="footer.contact">联系</h4>
+        <ul>
+          <li>zjdongxin.net</li>
+          <li><a class="mail-link" href="mailto:info@zjdongxin.net">info@zjdongxin.net</a></li>
+          <li data-i18n="contact.addr">浙江省嘉兴市秀洲区王店镇</li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span data-i18n="footer.rights">© 2026 浙江东信电器有限公司 版权所有</span>
+      <span>浙ICP备2026097469号-1</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ===== 图片资源（CDN） ===== */
+const IMG = {
+  gate:"https://aka.doubaocdn.com/s/2EqxYCFqan",
+  yard:"https://aka.doubaocdn.com/s/ynmVE0FP6v",
+  plant:"https://aka.doubaocdn.com/s/wyPROUx0Ik",
+  truck:"https://aka.doubaocdn.com/s/2V73r3H32F",
+  pcb:"https://aka.doubaocdn.com/s/5GCTZ4WDf0",
+  panel:"https://aka.doubaocdn.com/s/qSM7y2B2MR",
+  bath:"https://aka.doubaocdn.com/s/Ixswd2hejL",
+  warm:"https://aka.doubaocdn.com/s/vngGfHZdVD",
+  p35a:"https://aka.doubaocdn.com/s/WvPn3kdoLZ",
+  p43a:"https://aka.doubaocdn.com/s/ejkNOeX7HM",
+  p43b:"https://aka.doubaocdn.com/s/S85zPKvwVe",
+  p41c:"https://aka.doubaocdn.com/s/vJtY7QIUpA",
+  d306:"https://aka.doubaocdn.com/s/TLFMLZE2t2",
+  d607:"https://aka.doubaocdn.com/s/sOP2DMp9Jg",
+  d300h:"https://aka.doubaocdn.com/s/TDd6ok1heG",
+  j450:"https://aka.doubaocdn.com/s/tRY9jwvIdD",
+  s35a:"https://aka.doubaocdn.com/s/PR0U76g11I",
+  s43a:"https://aka.doubaocdn.com/s/8Y1sgkfyR7",
+  s43b:"https://aka.doubaocdn.com/s/AIvcRZYMm0",
+  s41c:"https://aka.doubaocdn.com/s/P6uwrQdMWP",
+  sd306:"https://aka.doubaocdn.com/s/2Hw5zs9HBI",
+  sd607:"https://aka.doubaocdn.com/s/g44tt2YCAb",
+  sd300h:"https://aka.doubaocdn.com/s/IwHESZOsUn",
+  sj450:"https://aka.doubaocdn.com/s/cdJe9uwa7h"
+};
+
+/* ===== 品类与产品数据（真实型号来自型录；标注“示例”的为占位机型） ===== */
+const CATS = [
+  {slug:"bath", icon:"bath", img:"panel",
+    zh:{name:"集成吊顶取暖器（浴霸）", desc:"浴室取暖、换气与照明集成于吊顶，适配家装与工程吊顶安装场景。"},
+    en:{name:"Ceiling Bath Heaters", desc:"Integrated heating, ventilation and lighting for ceilings, for residential and project installation."}},
+  {slug:"lighting", icon:"lightbulb", img:"panel",
+    zh:{name:"集成照明（平板灯）", desc:"嵌入式 LED 平板灯，适配集成吊顶，提供无频闪节能照明。"},
+    en:{name:"Integrated LED Panels", desc:"Recessed LED flat panels for integrated ceilings, flicker-free and energy-saving."}},
+  {slug:"heater", icon:"heater", img:"warm",
+    zh:{name:"室内取暖器", desc:"面向客厅、卧室、卫浴等室内空间的取暖设备（占位机型，以正式规格为准）。"},
+    en:{name:"Indoor Heaters", desc:"Heating devices for living rooms, bedrooms and bathrooms (placeholder models)."}},
+  {slug:"wall", icon:"wall", img:"plant",
+    zh:{name:"集成墙面", desc:"墙面装饰与集成配套材料（占位机型，以正式资料为准）。"},
+    en:{name:"Integrated Wall Panels", desc:"Wall decoration and integrated panel materials (placeholder)."}},
+  {slug:"small", icon:"small", img:"truck",
+    zh:{name:"换气扇与小家电", desc:"卫浴换气通风及居家日常小型电器。"},
+    en:{name:"Ventilators & Small Appliances", desc:"Bathroom ventilation and compact daily appliances."}}
+];
+
+const PRODUCTS = [
+  {slug:"j600fhz-35a", cat:"bath", img:"p35a", sheet:"s35a",
+    zh:{name:"风暖浴霸 J600FHZ-35A", tagline:"300×600 机械开关款，两档取暖兼顾换气照明",
+      highlights:["2800W 陶瓷 PTC 高效取暖","120m³/h 换气 + 12W 照明","机械开关，滚珠电机"],
+      specs:[["型号","J600FHZ-35A"],["机身尺寸","300×600×90 mm"],["额定功率","2800 W"],["照明功率","12 W"],["换气量","120 m³/h"],["控制方式","机械开关"],["电机","滚珠电机"],["箱体材质","阻燃 PP/PC 面板"],["功能","两档取暖 + 吹风 + 换气 + 照明 + 强电假显示"]],
+      features:["2800W 陶瓷 PTC 发热，发热片防水胶全身覆盖，耐水蒸气","IPX2 防淋水等级，喷淋测试安全绝缘","滚珠电机负载强、无共振，约 55 分贝低噪运行，更节能","双阻燃风轮，取暖与换气可同时进行，减少浴室内水雾","整机阻燃材料，防火等级 V2，关键通电零部件采用全铜件","LED 照明无频闪，使用寿命约 1 万小时，关键电子部件通过 3C 认证","机械开关连接件全铜、阻燃防潮，使用寿命长久"]},
+    en:{name:"Bath Heater J600FHZ-35A", tagline:"300×600 mechanical-switch model, heat, ventilation and light",
+      highlights:["2800W ceramic PTC heating","120m³/h ventilation + 12W light","Mechanical switch, ball-bearing motor"],
+      specs:[["Model","J600FHZ-35A"],["Dimensions","300×600×90 mm"],["Rated power","2800 W"],["Lighting","12 W"],["Airflow","120 m³/h"],["Control","Mechanical switch"],["Motor","Ball-bearing motor"],["Housing","Flame-retardant PP/PC panel"],["Functions","2-level heat + blower + ventilation + light + power display"]],
+      features:["2800W ceramic PTC element fully coated with waterproof adhesive, steam resistant","IPX2 splash-proof rating; insulated and safe under spray tests","Ball-bearing motor, resonance-free, about 55 dB low noise, energy saving","Dual flame-retardant impellers allow heating and ventilation at the same time","Full flame-retardant body, V2 fire rating; key live parts use copper components","Flicker-free LED, about 10,000 h life; key electronic parts 3C certified","All-copper switch connections, flame-retardant and moisture-resistant"]}},
+  {slug:"j600fhz-43a", cat:"bath", img:"p43a", sheet:"s43a",
+    zh:{name:"风暖浴霸 J600FHZ-43A", tagline:"无线遥控款，150m³/h 换气，氛围灯与数显",
+      highlights:["2800W 陶瓷 PTC","150m³/h 换气 + 19W 照明","无线遥控，氛围灯 + 数显"],
+      specs:[["型号","J600FHZ-43A"],["机身尺寸","300×600×95 mm"],["额定功率","2800 W"],["照明功率","19 W"],["换气量","150 m³/h"],["控制方式","无线遥控开关"],["电机","40 全铜滚珠电机"],["箱体材质","阻燃 PP/PC 面板"],["功能","两档取暖 + 吹风 + 换气 + 照明 + 氛围灯 + 强电假数显"]],
+      features:["2800W 陶瓷 PTC 发热，发热片防水胶全身覆盖，耐水蒸气","IPX2 防淋水等级，喷淋测试安全绝缘","全铜滚珠电机，无共振，约 55 分贝低噪，节能","双阻燃风轮，取暖换气可同时进行，减少水雾","整机阻燃 V2，关键通电零部件采用全铜件","LED 无频闪，约 1 万小时寿命，关键电子件 3C 认证","无线遥控采用 3C 标准元器件，阻燃防潮、信号接收强"]},
+    en:{name:"Bath Heater J600FHZ-43A", tagline:"Remote-control model, 150m³/h airflow, ambient light and display",
+      highlights:["2800W ceramic PTC","150m³/h ventilation + 19W light","Wireless remote, ambient light + display"],
+      specs:[["Model","J600FHZ-43A"],["Dimensions","300×600×95 mm"],["Rated power","2800 W"],["Lighting","19 W"],["Airflow","150 m³/h"],["Control","Wireless remote"],["Motor","40 all-copper ball-bearing motor"],["Housing","Flame-retardant PP/PC panel"],["Functions","2-level heat + blower + ventilation + light + ambient light + display"]],
+      features:["2800W ceramic PTC fully coated with waterproof adhesive, steam resistant","IPX2 splash-proof rating, insulated under spray tests","All-copper ball-bearing motor, resonance-free, about 55 dB, energy saving","Dual flame-retardant impellers for simultaneous heat and ventilation","Full V2 flame-retardant body; copper key live parts","Flicker-free LED, about 10,000 h life; 3C-certified electronics","Remote uses 3C-standard components, moisture-resistant, strong reception"]}},
+  {slug:"j600fhz-43b", cat:"bath", img:"p43b", sheet:"s43b",
+    zh:{name:"风暖浴霸 J600FHZ-43B", tagline:"亚克力双色面板，遥控数显，质感更高端",
+      highlights:["2800W 陶瓷 PTC","亚克力双色面板","无线遥控 + 氛围灯 + 数显"],
+      specs:[["型号","J600FHZ-43B"],["机身尺寸","300×600×95 mm"],["额定功率","2800 W"],["照明功率","19 W"],["换气量","150 m³/h"],["控制方式","无线遥控开关"],["电机","40 全铜滚珠电机"],["面板","亚克力双色面板"],["功能","两档取暖 + 吹风 + 换气 + 照明 + 氛围灯 + 强电假数显"]],
+      features:["在 43A 基础上采用亚克力双色面板，整体质感与观感更高端","2800W 陶瓷 PTC 发热，防水胶覆盖，耐水蒸气","IPX2 防淋水，喷淋测试安全绝缘","全铜滚珠电机，约 55 分贝低噪，节能","双阻燃风轮，取暖换气可同时进行","整机阻燃 V2，关键通电件全铜；LED 无频闪，3C 认证"]},
+    en:{name:"Bath Heater J600FHZ-43B", tagline:"Two-tone acrylic panel, remote display, premium finish",
+      highlights:["2800W ceramic PTC","Two-tone acrylic panel","Wireless remote + ambient light + display"],
+      specs:[["Model","J600FHZ-43B"],["Dimensions","300×600×95 mm"],["Rated power","2800 W"],["Lighting","19 W"],["Airflow","150 m³/h"],["Control","Wireless remote"],["Motor","40 all-copper ball-bearing motor"],["Panel","Two-tone acrylic panel"],["Functions","2-level heat + blower + ventilation + light + ambient light + display"]],
+      features:["Upgraded from 43A with a two-tone acrylic panel for a premium look","2800W ceramic PTC, waterproof-coated, steam resistant","IPX2 splash-proof, insulated under spray tests","All-copper ball-bearing motor, about 55 dB, energy saving","Dual flame-retardant impellers for simultaneous heat and ventilation","V2 flame-retardant body, copper live parts; flicker-free 3C-certified LED"]}},
+  {slug:"j600fhz-41c-y", cat:"bath", img:"p41c", sheet:"s41c",
+    zh:{name:"多功能风暖浴霸 J600FHZ-41C-Y", tagline:"直流电机款，220m³/h 大风量，风摆除雾极速加热",
+      highlights:["2650W 陶瓷 PTC","220m³/h 大风量换气","直流电机，风摆 + 除雾"],
+      specs:[["型号","J600FHZ-41C-Y"],["机身尺寸","320×620×100 mm"],["额定功率","2650 W"],["照明功率","12 W"],["换气量","220 m³/h"],["控制方式","无线轻触开关"],["电机","直流电机（日产技术）"],["箱体材质","阻燃 PP/PC 面板"],["功能","照明 + 暖风 + 换气 + 吹风 + 风摆 + 除雾 + 极速加热 + 关机"]],
+      features:["2650W 陶瓷 PTC 发热，防水胶全身覆盖，耐水蒸气","IPX2 防淋水等级，喷淋测试安全绝缘","直流电机（日本技术）：低噪音、低振动、节能、长寿命、安定性好，ROHS 对应","双阻燃风轮，取暖换气可同时进行，减少浴室内水雾","整机阻燃 V2，关键通电零部件全铜；LED 无频闪，3C 认证","无线轻触开关，3C 元器件，阻燃防潮、信号接收强"]},
+    en:{name:"Multi-function Bath Heater J600FHZ-41C-Y", tagline:"DC motor, 220m³/h airflow, swing air, defog, fast heat-up",
+      highlights:["2650W ceramic PTC","220m³/h high airflow","DC motor, swing louvers + defog"],
+      specs:[["Model","J600FHZ-41C-Y"],["Dimensions","320×620×100 mm"],["Rated power","2650 W"],["Lighting","12 W"],["Airflow","220 m³/h"],["Control","Wireless touch switch"],["Motor","DC motor (Japanese tech)"],["Housing","Flame-retardant PP/PC panel"],["Functions","Light + heat + ventilation + blower + swing + defog + fast heat + off"]],
+      features:["2650W ceramic PTC, waterproof-coated, steam resistant","IPX2 splash-proof, insulated under spray tests","DC motor (Japanese tech): low noise, low vibration, efficient, long life, stable, RoHS compliant","Dual flame-retardant impellers for simultaneous heat and ventilation","V2 body, copper live parts; flicker-free 3C-certified LED","Wireless touch switch with 3C components, moisture-resistant, strong reception"]}},
+  {slug:"j450fhz-a-y", cat:"bath", img:"j450", sheet:"sj450",
+    zh:{name:"多功能取暖器 J450FHZ-A-Y", tagline:"300×300 琴键开关款，取暖换气照明一体",
+      highlights:["2600W PTC 取暖","120m³/h 换气 + 8W 照明","琴键开关，双向滚珠电机"],
+      specs:[["型号","J450FHZ-A-Y"],["机身尺寸","300×300×90 mm"],["额定功率","2600 W"],["照明功率","8 W"],["换气量","120 m³/h"],["控制方式","琴键开关"],["电机","单电机双向滚珠电机"],["箱体材质","阻燃 PP"],["功能","取暖 + 换气 + 照明"]],
+      features:["2600W 陶瓷 PTC 发热，防水胶覆盖，耐水蒸气","IPX2 防淋水，喷淋测试安全绝缘","全铜双向滚珠电机，无共振，约 55 分贝低噪","双阻燃风轮，取暖换气可同时进行","整机阻燃 V2，关键通电件全铜；LED 无频闪，3C 认证","琴键开关为 3C 标准元器件，阻燃防潮、寿命长久"]},
+    en:{name:"Multi-function Heater J450FHZ-A-Y", tagline:"300×300 push-switch model, heat, ventilation and light",
+      highlights:["2600W PTC heating","120m³/h ventilation + 8W light","Push-button switch, bidirectional ball-bearing motor"],
+      specs:[["Model","J450FHZ-A-Y"],["Dimensions","300×300×90 mm"],["Rated power","2600 W"],["Lighting","8 W"],["Airflow","120 m³/h"],["Control","Push-button switch"],["Motor","Single bidirectional ball-bearing motor"],["Housing","Flame-retardant PP"],["Functions","Heat + ventilation + light"]],
+      features:["2600W ceramic PTC, waterproof-coated, steam resistant","IPX2 splash-proof, insulated under spray tests","All-copper bidirectional ball-bearing motor, resonance-free, about 55 dB","Dual flame-retardant impellers for simultaneous heat and ventilation","V2 body, copper live parts; flicker-free 3C-certified LED","Push switch uses 3C-standard components, flame-retardant and durable"]}},
+  {slug:"dx-b2602", cat:"bath", featured:true, noimg:true, teardown:true,
+    zh:{name:"AI 智能浴霸 B2602（研发概念款）", tagline:"会主动陪伴的浴室智能设备（研发方向，以量产机型为准）",
+      highlights:["离在线语音协同控制","人体存在主动陪伴提醒","多档舒适模式与联网运维"],
+      specs:[["产品阶段","研发概念款（示例）"],["语音控制","离线指令 + 在线多轮对话（示例）"],["联网方式","近场配网 / 小程序 / 云端（示例）"],["安全互锁","本地指令校验与失效安全控制（示例）"]],
+      features:["离线固定指令本地响应，在线支持连续多轮问答","识别人体在场，提供问候与环境、运行提醒","实用、轻松、安静三档模式（以量产机型为准）","本地指令校验与互锁，失效时进入安全控制"]},
+    en:{name:"AI Smart Bath Heater B2602 (Concept)", tagline:"A companion-aware bathroom device (R&D concept, subject to production)",
+      highlights:["Offline + online voice control","Presence-aware proactive reminders","Comfort modes and connected maintenance"],
+      specs:[["Stage","R&D concept (sample)"],["Voice","Offline commands + online dialogue (sample)"],["Connectivity","Near-field pairing / mini-program / cloud (sample)"],["Safety lock","Local validation and fail-safe control (sample)"]],
+      features:["Fixed commands respond locally; online multi-turn dialogue after wake-up","Detects occupancy for greetings and environment/running reminders","Practical, relaxed and quiet modes (subject to production models)","Local validation and interlock trigger safe control on failure"]}},
+  {slug:"jbld-d306", cat:"lighting", img:"d306", sheet:"sd306",
+    zh:{name:"LED 平板灯 JBLD-D306", tagline:"300×300 嵌入式平板照明",
+      highlights:["12W 节能 LED","758.7 LM 光通量","铝合金面板"],
+      specs:[["型号","JBLD-D306"],["机身尺寸","300×300×18 mm"],["额定功率","12 W"],["色温","8179 K"],["光通量","758.7 LM"],["显色指数","72.8"],["材料","铝合金"],["功能","照明"]],
+      features:["无频闪 LED 照明，更加节能","光通量 758.7 LM，使用寿命约 1 万小时","关键电子部件通过国家 3C 认证"]},
+    en:{name:"LED Panel JBLD-D306", tagline:"300×300 recessed flat panel light",
+      highlights:["12W energy-saving LED","758.7 LM luminous flux","Aluminum alloy panel"],
+      specs:[["Model","JBLD-D306"],["Dimensions","300×300×18 mm"],["Rated power","12 W"],["Color temperature","8179 K"],["Luminous flux","758.7 LM"],["Color rendering","72.8"],["Material","Aluminum alloy"],["Function","Lighting"]],
+      features:["Flicker-free LED, energy saving","758.7 LM, about 10,000 h service life","Key electronic parts 3C certified"]}},
+  {slug:"jbld-d607", cat:"lighting", img:"d607", sheet:"sd607",
+    zh:{name:"LED 平板灯 JBLD-D607", tagline:"300×600 大尺寸平板照明",
+      highlights:["24W 节能 LED","1562 LM 高光通量","铝合金面板"],
+      specs:[["型号","JBLD-D607"],["机身尺寸","300×600×18 mm"],["额定功率","24 W"],["色温","8089 K"],["光通量","1562 LM"],["显色指数","73.3"],["材料","铝合金"],["功能","照明"]],
+      features:["无频闪 LED 照明，更加节能","光通量 1562 LM，使用寿命约 1 万小时","关键电子部件通过国家 3C 认证"]},
+    en:{name:"LED Panel JBLD-D607", tagline:"300×600 large flat panel light",
+      highlights:["24W energy-saving LED","1562 LM high flux","Aluminum alloy panel"],
+      specs:[["Model","JBLD-D607"],["Dimensions","300×600×18 mm"],["Rated power","24 W"],["Color temperature","8089 K"],["Luminous flux","1562 LM"],["Color rendering","73.3"],["Material","Aluminum alloy"],["Function","Lighting"]],
+      features:["Flicker-free LED, energy saving","1562 LM, about 10,000 h service life","Key electronic parts 3C certified"]}},
+  {slug:"d300h-7", cat:"small", img:"d300h", sheet:"sd300h",
+    zh:{name:"离心式换气扇 D300H-7", tagline:"300×300 离心式，200m³/h 大换气量",
+      highlights:["200m³/h 大换气量","单电机滚珠电机","ABS 面板 / PP 箱体"],
+      specs:[["型号","D300H-7"],["机身尺寸","300×300×80 mm"],["额定功率","30 W"],["换气量","200 m³/h"],["控制方式","无开关"],["电机","单电机 30 滚珠电机"],["箱体","面板 ABS / 箱体 PP"],["功能","换气"]],
+      features:["200m³/h 大换气量，加速空间换气","IPX2 防淋水等级，安全绝缘","全铜电机，负载强、无共振，约 55 分贝低噪","双阻燃风轮，阻燃材料机身，防火等级 V2"]},
+    en:{name:"Centrifugal Ventilator D300H-7", tagline:"300×300 centrifugal, 200m³/h large airflow",
+      highlights:["200m³/h large airflow","Single ball-bearing motor","ABS panel / PP housing"],
+      specs:[["Model","D300H-7"],["Dimensions","300×300×80 mm"],["Rated power","30 W"],["Airflow","200 m³/h"],["Control","No switch"],["Motor","Single 30 ball-bearing motor"],["Housing","ABS panel / PP body"],["Function","Ventilation"]],
+      features:["200m³/h airflow speeds up space ventilation","IPX2 splash-proof, insulated and safe","All-copper motor, strong load, resonance-free, about 55 dB","Flame-retardant impellers and V2-rated body"]}},
+  {slug:"dx-h1201", cat:"heater", noimg:true,
+    zh:{name:"壁挂暖风机 H1201（示例）", tagline:"局部快速取暖，壁挂节省空间（占位机型）",
+      highlights:["壁挂安装，不占地面","即开即热，多档温控","过热与倾倒保护（示例）"],
+      specs:[["额定功率","2000 W（示例）"],["安装方式","壁挂式（示例）"],["适用空间","卧室 / 卫生间（示例）"],["调节方式","多档风速温控（示例）"]],
+      features:["壁挂布局，节省室内地面空间","PTC 即开即热，多档温度与风速可选","配置过热保护与安全断电（以量产机型为准）"]},
+    en:{name:"Wall-mounted Fan Heater H1201 (Sample)", tagline:"Spot heating, wall-saving layout (placeholder)",
+      highlights:["Wall-mounted, floor-space saving","Fast heat-up with multi-level control","Overheat and tip-over protection (sample)"],
+      specs:[["Rated power","2000 W (sample)"],["Mounting","Wall-mounted (sample)"],["Space","Bedroom / bathroom (sample)"],["Control","Multi-level fan and thermostat (sample)"]],
+      features:["Wall layout keeps the floor clear","PTC fast heat-up with multiple levels","Overheat protection and safe shut-off (subject to production models)"]}},
+  {slug:"dx-h1202", cat:"heater", noimg:true,
+    zh:{name:"踢脚线取暖器 H1202（示例）", tagline:"沿墙对流，整体升温更均匀（占位机型）",
+      highlights:["踢脚线式对流散热","静音运行，适合卧室","多档模式与定时（示例）"],
+      specs:[["额定功率","2200 W（示例）"],["散热方式","自然对流（示例）"],["摆放方式","靠墙落地（示例）"],["适用面积","10–15 m²（示例）"]],
+      features:["沿墙踢脚线布局，对流散热覆盖均匀","低噪运行，适合夜间卧室使用","多档模式与定时关机（以量产机型为准）"]},
+    en:{name:"Convector Heater H1202 (Sample)", tagline:"Along-wall convection for even warming (placeholder)",
+      highlights:["Skirting-style convection heating","Quiet for bedrooms","Modes and timer (sample)"],
+      specs:[["Rated power","2200 W (sample)"],["Heating","Natural convection (sample)"],["Placement","Freestanding against wall (sample)"],["Coverage","10–15 m² (sample)"]],
+      features:["Along-wall skirting layout for even convection","Low noise for overnight bedroom use","Modes and timer shut-off (subject to production models)"]}},
+  {slug:"dx-w0901", cat:"wall", noimg:true,
+    zh:{name:"集成墙板系列 W0901（示例）", tagline:"墙面整装配套，安装便捷（占位机型）",
+      highlights:["墙板与配套线条成套","表面纹理与配色可选（示例）","快装结构，缩短施工周期"],
+      specs:[["板宽","300 / 400 mm（示例）"],["板材类型","集成墙板（示例）"],["配套","线条、收口件（示例）"],["适用空间","客厅 / 卧室 / 厨卫（示例）"]],
+      features:["墙板、线条与收口件成套配套","提供多种表面纹理与配色方向（以样品为准）","快装结构，减少现场裁切与施工周期"]},
+    en:{name:"Wall Panel Series W0901 (Sample)", tagline:"Coordinated wall finishing, easy install (placeholder)",
+      highlights:["Panels and trims as a set","Selectable textures and colors (sample)","Fast-install structure"],
+      specs:[["Panel width","300 / 400 mm (sample)"],["Material type","Integrated panel (sample)"],["Matching","Trims and edge profiles (sample)"],["Spaces","Living / bedroom / wet areas (sample)"]],
+      features:["Panels, trims and edge profiles supplied together","Multiple textures and color directions (per samples)","Fast-install structure reduces on-site cutting and time"]}},
+  {slug:"dx-w0902", cat:"wall", noimg:true,
+    zh:{name:"配套扣板与线条 W0902（示例）", tagline:"墙板收口与配套配件（占位机型）",
+      highlights:["配套收口线条与扣板","与墙板系列风格统一","支持工程配套供货"],
+      specs:[["配件类型","收口线 / 扣板（示例）"],["适配系列","W0901 墙板系列（示例）"],["供货方式","随墙板配套（示例）"],["颜色方向","与板面配套（示例）"]],
+      features:["收口线条与扣板覆盖墙面收边细节","与墙板系列保持统一纹理与配色","面向工程项目提供配套配件供货"]},
+    en:{name:"Matching Panels & Trims W0902 (Sample)", tagline:"Edge trims and matching accessories (placeholder)",
+      highlights:["Matching trims and panels","Unified style with the panel series","Project supply available"],
+      specs:[["Accessories","Edge trims / panels (sample)"],["Fits","W0901 panel series (sample)"],["Supply","Bundled with panels (sample)"],["Color","Coordinated with panels (sample)"]],
+      features:["Trims and panels cover wall edge details","Unified texture and color with the panel series","Accessory supply for project orders"]}},
+  {slug:"dx-s0302", cat:"small", noimg:true,
+    zh:{name:"多功能干燥机 S0302（示例）", tagline:"家居小件干燥收纳辅助（占位机型）",
+      highlights:["小件衣物/毛巾干燥辅助","紧凑摆放","多档定时（示例）"],
+      specs:[["额定功率","600 W（示例）"],["用途","小件干燥辅助（示例）"],["摆放方式","台面/落地（示例）"],["控制方式","定时与档位（示例）"]],
+      features:["面向小件衣物与毛巾的干燥辅助场景","紧凑摆放，适配浴室与居室","多档定时与运行档位（以量产机型为准）"]},
+    en:{name:"Drying Unit S0302 (Sample)", tagline:"Small-item drying support (placeholder)",
+      highlights:["Small garment / towel drying","Compact layout","Modes and timer (sample)"],
+      specs:[["Rated power","600 W (sample)"],["Use","Small-item drying (sample)"],["Placement","Countertop / floor (sample)"],["Control","Timer and modes (sample)"]],
+      features:["Drying support for small garments and towels","Compact for bathroom and living spaces","Timer and run modes (subject to production models)"]}}
+];
+
+/* ===== 双语字典 ===== */
+const I18N = {
+zh:{
+  "nav.home":"首页","nav.products":"产品中心","nav.about":"关于东信","nav.quality":"研发品质","nav.partnership":"合作","nav.contact":"联系我们",
+  "footer.about":"浙江东信电器有限公司，专注家庭舒适环境电器的研发与制造。","footer.business":"业务板块","footer.contact":"联系","footer.rights":"© 2026 浙江东信电器有限公司 版权所有",
+  "biz.b1_t":"集成吊顶取暖器（浴霸）","biz.b2_t":"集成照明（平板灯）","biz.b3_t":"室内取暖器","biz.b4_t":"集成墙面","biz.b5_t":"换气扇与小家电",
+  "contact.addr":"浙江省嘉兴市秀洲区王店镇",
+  "contact.addr_label":"联系地址",
+  "hero.eyebrow":"舒适环境电器 · 研发制造","hero.title_a":"为家庭空间，",
+  "hero.title_b":"提供温暖与舒适体验","hero.sub":"东信电器聚焦集成吊顶电器、室内取暖器、集成墙面与小家电，以自有品牌“吉柏利”面向市场，同时为品牌客户提供 OEM / ODM 合作。",
+  "hero.cta1":"浏览产品","hero.cta2":"合作洽谈",
+  "hero.m1":"成立于","hero.m1s":"2003 年","hero.m2":"所在地","hero.m2s":"浙江嘉兴","hero.m3":"业务","hero.m3s":"品牌 + 代工",
+  "hero.tag":"厂区实景 · 浙江嘉兴",
+  "stats.1":"五大品类","stats.1s":"浴霸 / 平板灯 / 取暖器 / 墙面 / 小家电","stats.2":"双轨模式","stats.2s":"自有品牌 + OEM/ODM","stats.3":"质量追溯","stats.3s":"MES / ERP 环节追溯","stats.4":"研发协同","stats.4s":"结构 · 电子 · 软件",
+  "home.cat_t":"业务板块","home.cat_s":"围绕家庭舒适环境，形成五条产品线，覆盖吊顶取暖、集成照明、取暖器、墙面与换气小家电。",
+  "home.feature_t":"明星方向：AI 智能浴霸","home.feature_s":"面向浴室场景的智能交互尝试：离在线语音协同、人体存在主动陪伴与安全互锁，相关能力以量产机型为准。",
+  "home.adv_t":"我们如何把产品做扎实",
+  "adv1_t":"产品定义","adv1_d":"从使用场景出发定义功能与结构，兼顾家装与工程安装的落地条件。",
+  "adv2_t":"研发协同","adv2_d":"结构、电子与软件方向协同推进，关注成本、可靠性与可制造性。",
+  "adv3_t":"制造组织","adv3_d":"围绕装配、测试与包装环节组织生产，重视过程记录与批次追溯。",
+  "adv4_t":"质量把关","adv4_d":"关键环节设置检验与安全检测，问题可沿批次追溯到对应环节。",
+  "home.cta_t":"寻找产品或代工合作？","home.cta_s":"欢迎浏览产品中心，或与我们联系沟通需求。",
+  "cta.ask":"联系我们",
+  "prod.eyebrow":"Products","prod.title":"产品中心","prod.sub":"标注“示例”的为占位机型；其余型号与参数来自产品型录，最终以量产规格书为准。",
+  "prod.other":"同类产品","prod.detail":"查看详情","prod.related":"相关产品","prod.back":"返回产品中心",
+  "prod.3d_t":"结构拆解示意","prod.3d_d":"三维结构拆解示意（演示模型，非量产结构）","prod.3d_hint":"可拖动旋转查看",
+  "prod.highlights":"产品要点","prod.specs":"规格参数","prod.features":"功能与特点","prod.ask":"咨询此型号","prod.another":"继续浏览","prod.sheet":"型录原图（点击放大）","prod.tbd":"待补充",
+  "prod.note":"型号与参数来自产品型录；标注“示例”的为占位机型，最终以正式规格书为准。",
+  "cat.overview":"品类概览","cat.other":"其他品类",
+  "about.eyebrow":"About","about.title":"关于东信","about.lead":"浙江东信电器有限公司位于浙江嘉兴秀洲区王店镇，自 2003 年起专注家庭舒适环境电器的研发与制造。",
+  "about.s1_t":"扎根制造，服务家庭","about.p1":"公司围绕集成吊顶电器、室内取暖器、集成墙面与小家电组织产品与生产，自有品牌“吉柏利”面向终端市场，同时承接品牌客户的 OEM / ODM 合作。",
+  "about.p2":"我们重视产品在真实家装与工程场景中的安装、使用与维护体验，并在结构、电子与软件方向持续协同。",
+  "about.f1v":"2003","about.f1t":"公司创立","about.f2v":"浙江嘉兴","about.f2t":"所在地区","about.f3v":"五大品类","about.f3t":"主营方向","about.f4v":"吉柏利","about.f4t":"自有品牌",
+  "about.tl_t":"发展历程（部分年份为示例）","about.tl_note":"以下仅 2003 年为真实成立节点，其余年份为示意性占位，以公司正式资料为准。",
+  "quality.eyebrow":"R&D & Quality","quality.title":"研发与品质","quality.p1":"产品从定义、打样到出厂，围绕结构可靠性、电气安全与过程追溯组织质量活动。",
+  "q.c1_t":"来料与物料","q.c1_d":"关注关键物料与供应商交付状态，为后续装配与性能提供基础。",
+  "q.c2_t":"制程与记录","q.c2_d":"生产过程借助 MES / ERP 等环节记录信息，支持按批次追溯。",
+  "q.c3_t":"出厂与安全","q.c3_d":"关键机型进行出厂检验与安全相关检测，合格后交付。",
+  "q.lab_t":"检测与验证环节","q.lab_p":"在泄漏电流、接地电阻、灼热丝等方向配置检测；具体检测项目与判定标准以正式质量文件为准。",
+  "q.chip1":"泄漏电流检测","q.chip2":"接地电阻检测","q.chip3":"灼热丝检测","q.chip4":"批次追溯",
+  "q.s1":"M1","q.s1s":"来料确认","q.s2":"M2","q.s2s":"制程检验","q.s3":"M3","q.s3s":"出厂检测",
+  "cred.eyebrow":"Qualifications","cred.title":"资质方向","cred.note":"以下为资质方向概览，具体证书名称、编号与有效期以正式证书为准；页面不替代证书原件展示。",
+  "cred.t1":"高新技术企业","cred.t2":"省级企业研究开发中心","cred.t3":"嘉兴市级工业设计中心","cred.t4":"专精特新中小企业","cred.t5":"创新型中小企业","cred.t6":"浙江制造认证","cred.t7":"重合同守信用企业",
+  "partn.eyebrow":"Partnership","partn.title":"合作与 OEM / ODM","partn.lead":"我们同时面向自有品牌零售与品牌客户代工两类业务，可按客户需求在外观、结构、功能与包装层面协同定制。",
+  "partn.scope_t":"两种合作方式","partn.scope_p":"从产品选购到联合开发，按项目阶段与投入程度匹配合作模式。",
+  "scope1_t":"自有品牌 · 吉柏利","scope1_d":"面向终端市场提供已成型的家电产品，客户可直接选购与经销。",
+  "scope2_t":"OEM 代工","scope2_d":"按客户品牌与方案完成产品制造，提供装配、检验与交付支持。",
+  "scope3_t":"ODM 联合开发","scope3_d":"在产品定义、结构与功能层面协同，配合客户形成定制化产品方案。",
+  "partn.proc_t":"合作流程","partn.dim_t":"可定制维度","partn.faq_t":"常见问题",
+  "proc1_t":"需求对接","proc2_t":"方案与选型","proc3_t":"打样确认","proc4_t":"量产制造","proc5_t":"检验交付",
+  "dim1_t":"外观与颜色","dim2_t":"材质与工艺","dim3_t":"Logo 与包装","dim4_t":"功率与规格","dim5_t":"功能配置","dim6_t":"配件配套",
+  "faq1_q":"是否接受小批量定制？","faq1_a":"起订量与定制范围按品类、方案与投入程度由业务对接确认，具体以双方沟通为准。",
+  "faq2_q":"是否提供自有品牌产品？","faq2_a":"自有品牌为“吉柏利”，同时承接品牌客户的 OEM / ODM 合作。",
+  "faq3_q":"本站型号参数以什么为准？","faq3_a":"本站型号、功率、尺寸与面积均为示例展示，最终以正式规格书与量产样机为准。",
+  "contact.eyebrow":"Contact","contact.title":"联系我们","contact.lead":"无论是产品咨询、经销合作还是 OEM / ODM 需求，都可以通过下方方式与我们沟通。",
+  "contact.site_l":"官方站点","contact.mode_l":"业务模式","contact.mode_v":"品牌零售 + OEM/ODM",
+  "contact.email_l":"电子邮箱","contact.mail_lead":"欢迎通过邮件咨询产品选型、经销合作与 OEM / ODM 定制，我们会尽快回复。","contact.mail_btn":"发送邮件",
+  "form.t":"留言咨询","form.name":"姓名 / 公司","form.email":"邮箱","form.phone":"电话","form.msg":"需求描述","form.submit":"提交咨询","form.note":"本表单为前端占位，暂不直接发送数据；提交后请以业务人员回复为准。",
+  "form.status":"已记录（演示占位），我们会尽快与您联系。"
+},
+en:{
+  "nav.home":"Home","nav.products":"Products","nav.about":"About","nav.quality":"R&D & Quality","nav.partnership":"Partnership","nav.contact":"Contact",
+  "footer.about":"Zhejiang Dongxin Electric Co., Ltd. — focused on comfort home appliances.",
+  "footer.business":"Business Lines","footer.contact":"Contact","footer.rights":"© 2026 Zhejiang Dongxin Electric Co., Ltd. All rights reserved.",
+  "biz.b1_t":"Ceiling Bath Heaters","biz.b2_t":"Integrated LED Panels","biz.b3_t":"Indoor Heaters","biz.b4_t":"Integrated Wall Panels","biz.b5_t":"Ventilators & Small Appliances",
+  "contact.addr":"Wangdian Town, Xiuzhou District, Jiaxing, Zhejiang",
+  "contact.addr_label":"Address",
+  "contact.site_l":"Official Site","contact.mode_l":"Business Model","contact.mode_v":"Brand Retail + OEM/ODM",
+  "contact.email_l":"Email","contact.mail_lead":"Reach us by email for product selection, distribution and OEM / ODM customization. We will get back to you soon.","contact.mail_btn":"Write Email",
+  "contact.eyebrow":"Contact","contact.title":"Contact Us","contact.lead":"Whether you need product info, distribution or OEM / ODM cooperation, you can reach us below.",
+  "form.t":"Contact Inquiry","form.name":"Name / Company","form.email":"Email","form.phone":"Phone","form.msg":"Your Message","form.submit":"Send Inquiry","form.note":"This form is a frontend placeholder and does not send data yet. Please follow up with our team.","form.status":"Recorded (demo placeholder); we will contact you soon.",
+  "hero.eyebrow":"Comfort Environment Appliances","hero.title_a":"Warmth and comfort, ",
+  "hero.title_b":"designed for living spaces","hero.sub":"Dongxin develops and manufactures ceiling bath heaters, indoor heaters, integrated wall panels and small appliances. Its own brand “Jibaili” serves the market, alongside OEM / ODM cooperation for brand clients.",
+  "hero.cta1":"Explore Products","hero.cta2":"Partner With Us",
+  "hero.m1":"Founded","hero.m1s":"2003","hero.m2":"Location","hero.m2s":"Jiaxing, Zhejiang","hero.m3":"Model","hero.m3s":"Brand + OEM/ODM",
+  "hero.tag":"Factory view · Jiaxing, Zhejiang",
+  "stats.1":"Five Lines","stats.1s":"Bath heaters / LED panels / heaters / wall / small appliances","stats.2":"Dual Track","stats.2s":"Own brand + OEM/ODM","stats.3":"Traceability","stats.3s":"MES / ERP batch records","stats.4":"R&D","stats.4s":"Structure · Electronics · Software",
+  "home.cat_t":"Business Lines","home.cat_s":"Five product lines around home comfort: bath heaters, LED panels, heaters, wall panels and ventilators.",
+  "home.feature_t":"Flagship Direction: AI Smart Bath Heater","home.feature_s":"A smart bathroom interaction attempt: offline-online voice, presence-aware companionship and safety interlock. Capabilities are subject to production models.",
+  "home.adv_t":"How We Build Products to Last",
+  "adv1_t":"Product Definition","adv1_d":"Define functions and structure from real use cases, considering installation in homes and projects.",
+  "adv2_t":"R&D Collaboration","adv2_d":"Structure, electronics and software work together on cost, reliability and manufacturability.",
+  "adv3_t":"Manufacturing","adv3_d":"Production is organized around assembly, testing and packaging, with process records and batch traceability.",
+  "adv4_t":"Quality Control","adv4_d":"Key stages include inspection and safety testing; issues can be traced back by batch.",
+  "home.cta_t":"Looking for products or a manufacturing partner?","home.cta_s":"Browse the product center or contact us to discuss your needs.",
+  "cta.ask":"Contact Us",
+  "prod.eyebrow":"Products","prod.title":"Product Center","prod.sub":"Models marked “Sample” are placeholders; others come from the product catalog, and final specs follow the production datasheet.",
+  "prod.other":"Related in Category","prod.detail":"View Details","prod.related":"Related Products","prod.back":"Back to Products",
+  "prod.3d_t":"Exploded Structure View","prod.3d_d":"Three-dimensional exploded view (demo model, not production structure)","prod.3d_hint":"Drag to rotate",
+  "prod.highlights":"Highlights","prod.specs":"Specifications","prod.features":"Features","prod.ask":"Enquire About This Model","prod.another":"Keep Browsing","prod.sheet":"Catalogue sheet (click to enlarge)","prod.tbd":"To be added",
+  "prod.note":"Models and specs come from the product catalog; “Sample” models are placeholders. The official datasheet prevails.",
+  "cat.overview":"Overview","cat.other":"Other Categories",
+  "about.eyebrow":"About","about.title":"About Dongxin","about.lead":"Located in Wangdian Town, Xiuzhou, Jiaxing, Zhejiang, the company has focused on comfort home appliance development and manufacturing since 2003.",
+  "about.s1_t":"Rooted in Manufacturing","about.p1":"Products and production are organized around ceiling bath heaters, indoor heaters, integrated wall panels and small appliances. The own brand “Jibaili” serves retail, while OEM / ODM cooperation serves brand clients.",
+  "about.p2":"We care about real installation, use and maintenance in homes and projects, and keep structure, electronics and software in close collaboration.",
+  "about.f1v":"2003","about.f1t":"Founded","about.f2v":"Jiaxing","about.f2t":"Location","about.f3v":"Five Lines","about.f3t":"Main Segments","about.f4v":"Jibaili","about.f4t":"Own Brand",
+  "about.tl_t":"Timeline (some years are samples)","about.tl_note":"Only 2003 is a real founding year; other years are illustrative placeholders per official records.",
+  "quality.eyebrow":"R&D & Quality","quality.title":"R&D and Quality","quality.p1":"From definition and sampling to delivery, quality activities center on structural reliability, electrical safety and process traceability.",
+  "q.c1_t":"Incoming Materials","q.c1_d":"Key materials and supplier deliveries are checked to support later assembly and performance.",
+  "q.c2_t":"Process & Records","q.c2_d":"Production information is recorded through MES / ERP stages to support batch traceability.",
+  "q.c3_t":"Outgoing & Safety","q.c3_d":"Key models undergo outgoing inspection and safety-related testing before delivery.",
+  "q.lab_t":"Testing & Verification","q.lab_p":"Testing covers leakage current, ground resistance and glow-wire directions. Items and criteria follow the official quality documents.",
+  "q.chip1":"Leakage Current","q.chip2":"Ground Resistance","q.chip3":"Glow-wire Test","q.chip4":"Batch Traceability",
+  "q.s1":"M1","q.s1s":"Incoming Check","q.s2":"M2","q.s2s":"In-process Inspection","q.s3":"M3","q.s3s":"Outgoing Test",
+  "cred.eyebrow":"Qualifications","cred.title":"Qualification Directions","cred.note":"These are qualification directions; names, numbers and validity follow the official certificates. This page does not replace certificate originals.",
+  "cred.t1":"High-tech Enterprise","cred.t2":"Provincial R&D Center","cred.t3":"Municipal Design Center","cred.t4":"Specialized & SME","cred.t5":"Innovative SME","cred.t6":"Zhejiang Manufacturing Cert.","cred.t7":"Contract-keeping Enterprise",
+  "partn.eyebrow":"Partnership","partn.title":"Partnership & OEM / ODM","partn.lead":"We run both own-brand retail and contract manufacturing. Appearance, structure, function and packaging can be customized with clients.",
+  "partn.scope_t":"Two Ways to Work","partn.scope_p":"From ready products to joint development, matched to project stage and investment.",
+  "scope1_t":"Own Brand · Jibaili","scope1_d":"Mature appliances for the retail market, available for direct purchase and distribution.",
+  "scope2_t":"OEM Manufacturing","scope2_d":"Produce under the client brand and solution, with assembly, inspection and delivery support.",
+  "scope3_t":"ODM Co-development","scope3_d":"Collaborate on definition, structure and function to form a customized product solution.",
+  "partn.proc_t":"Process","partn.dim_t":"Customizable Dimensions","partn.faq_t":"FAQ",
+  "proc1_t":"Brief","proc2_t":"Proposal & Selection","proc3_t":"Sampling","proc4_t":"Manufacturing","proc5_t":"Inspection & Delivery",
+  "dim1_t":"Appearance & Color","dim2_t":"Material & Finish","dim3_t":"Logo & Packaging","dim4_t":"Power & Specs","dim5_t":"Function Set","dim6_t":"Accessories",
+  "faq1_q":"Do you accept small-batch customization?","faq1_a":"MOQ and scope depend on category, solution and investment; confirmed with the business team per project.",
+  "faq2_q":"Do you offer own-brand products?","faq2_a":"Yes, the own brand is “Jibaili”; OEM / ODM cooperation for brand clients is also available.",
+  "faq3_q":"What do product specs follow?","faq3_a":"Models, power, dimensions and coverage here are samples; the official datasheet and production unit prevail."
+},
+ja:{
+  "nav.home":"ホーム","nav.products":"製品","nav.about":"会社概要","nav.quality":"研究品質","nav.partnership":"提携","nav.contact":"お問い合わせ",
+  "hero.eyebrow":"快適環境機器・研究開発","hero.title_a":"家庭空間に、","hero.title_b":"暖かさと快適さを","hero.cta1":"製品を見る","hero.cta2":"提携相談",
+  "home.cat_t":"事業領域","home.cta_t":"製品やOEM/ODM提携をお探しですか？","home.cta_s":"製品センターをご覧いただくか、ご連絡ください。",
+  "prod.title":"製品センター","prod.detail":"詳細を見る","prod.ask":"このモデルに問い合わせる","prod.back":"製品センターへ戻る","prod.other":"同カテゴリ","prod.related":"関連製品",
+  "prod.highlights":"製品のポイント","prod.specs":"仕様","prod.features":"機能・特長","prod.tbd":"準備中",
+  "cat.overview":"カテゴリ概要","cat.other":"他のカテゴリ",
+  "about.title":"東信について","quality.title":"研究開発と品質","partn.title":"提携とOEM/ODM","contact.title":"お問い合わせ",
+  "form.t":"お問い合わせ","form.name":"名前 / 会社名","form.email":"メール","form.phone":"電話","form.msg":"ご要望","form.submit":"送信",
+  "cta.ask":"お問い合わせ","contact.addr_label":"所在地",
+  "biz.b1_t":"天井埋込み暖房機（浴室暖房）","biz.b2_t":"一体型照明（LEDパネル）","biz.b3_t":"室内暖房機","biz.b4_t":"集成壁材","biz.b5_t":"換気扇・小型家電",
+  "stats.1":"5事業領域","stats.2":"二層体制","stats.3":"品質トレーサビリティ","stats.4":"研究開発連携"
+},
+ko:{
+  "nav.home":"홈","nav.products":"제품","nav.about":"회사 소개","nav.quality":"연구 품질","nav.partnership":"파트너십","nav.contact":"문의하기",
+  "hero.eyebrow":"쾌적 환경 가전 · 연구 개발","hero.title_a":"생활 공간에,","hero.title_b":"따뜻함과 편안함을","hero.cta1":"제품 보기","hero.cta2":"협력 상담",
+  "home.cat_t":"사업 영역","home.cta_t":"제품 또는 OEM/ODM 협력을 찾고 계신가요?","home.cta_s":"제품 센터를 살펴보거나 연락해 주세요.",
+  "prod.title":"제품 센터","prod.detail":"자세히 보기","prod.ask":"이 모델 문의하기","prod.back":"제품 센터로 돌아가기","prod.other":"동일 카테고리","prod.related":"관련 제품",
+  "prod.highlights":"제품 포인트","prod.specs":"제원","prod.features":"기능·특징","prod.tbd":"준비 중",
+  "cat.overview":"카테고리 개요","cat.other":"다른 카테고리",
+  "about.title":"동신 소개","quality.title":"연구 개발과 품질","partn.title":"파트너십과 OEM/ODM","contact.title":"문의하기",
+  "form.t":"문의 접수","form.name":"이름 / 회사명","form.email":"이메일","form.phone":"전화","form.msg":"요청 내용","form.submit":"제출",
+  "cta.ask":"문의하기","contact.addr_label":"주소",
+  "biz.b1_t":"천장 매립 난방기(욕실 난방)","biz.b2_t":"일체형 조명(LED 패널)","biz.b3_t":"실내 난방기","biz.b4_t":"일체형 벽재","biz.b5_t":"환기팬·소형 가전",
+  "stats.1":"5대 사업 영역","stats.2":"투 트랙 체계","stats.3":"품질 추적성","stats.4":"연구 개발 협업"
+},
+es:{
+  "nav.home":"Inicio","nav.products":"Productos","nav.about":"Nosotros","nav.quality":"I+D y Calidad","nav.partnership":"Colaboración","nav.contact":"Contacto",
+  "hero.eyebrow":"Electrodomésticos de confort · I+D","hero.title_a":"Para el hogar,","hero.title_b":"calor y bienestar","hero.cta1":"Ver productos","hero.cta2":"Hablar con nosotros",
+  "home.cat_t":"Líneas de negocio","home.cta_t":"¿Busca productos o fabricación OEM/ODM?","home.cta_s":"Explore el centro de productos o contáctenos.",
+  "prod.title":"Centro de productos","prod.detail":"Ver detalles","prod.ask":"Consultar este modelo","prod.back":"Volver a productos","prod.other":"Misma categoría","prod.related":"Productos relacionados",
+  "prod.highlights":"Puntos clave","prod.specs":"Especificaciones","prod.features":"Funciones y ventajas","prod.tbd":"Próximamente",
+  "cat.overview":"Resumen de categoría","cat.other":"Otras categorías",
+  "about.title":"Sobre Dongxin","quality.title":"I+D y calidad","partn.title":"Colaboración y OEM/ODM","contact.title":"Contacto",
+  "form.t":"Solicitud de información","form.name":"Nombre / Empresa","form.email":"Correo","form.phone":"Teléfono","form.msg":"Su mensaje","form.submit":"Enviar",
+  "cta.ask":"Contacto","contact.addr_label":"Dirección",
+  "biz.b1_t":"Calefactor de techo (baño)","biz.b2_t":"Iluminación LED integrada","biz.b3_t":"Calefactor interior","biz.b4_t":"Paneles murales","biz.b5_t":"Ventiladores y pequeños electrodomésticos",
+  "stats.1":"Cinco líneas","stats.2":"Doble vía","stats.3":"Trazabilidad","stats.4":"Colaboración I+D"
+},
+fr:{
+  "nav.home":"Accueil","nav.products":"Produits","nav.about":"À propos","nav.quality":"R&D et Qualité","nav.partnership":"Partenariat","nav.contact":"Contact",
+  "hero.eyebrow":"Électroménager de confort · R&D","hero.title_a":"Pour votre intérieur,","hero.title_b":"chaleur et confort","hero.cta1":"Voir les produits","hero.cta2":"Discuter d'un projet",
+  "home.cat_t":"Domaines d'activité","home.cta_t":"Vous cherchez des produits ou une fabrication OEM/ODM ?","home.cta_s":"Parcourez le centre produits ou contactez-nous.",
+  "prod.title":"Centre produits","prod.detail":"Voir le détail","prod.ask":"Demander ce modèle","prod.back":"Retour aux produits","prod.other":"Même catégorie","prod.related":"Produits liés",
+  "prod.highlights":"Points clés","prod.specs":"Caractéristiques","prod.features":"Fonctions et atouts","prod.tbd":"À venir",
+  "cat.overview":"Aperçu de catégorie","cat.other":"Autres catégories",
+  "about.title":"À propos de Dongxin","quality.title":"R&D et qualité","partn.title":"Partenariat et OEM/ODM","contact.title":"Contact",
+  "form.t":"Demande de contact","form.name":"Nom / Société","form.email":"E-mail","form.phone":"Téléphone","form.msg":"Votre message","form.submit":"Envoyer",
+  "cta.ask":"Contact","contact.addr_label":"Adresse",
+  "biz.b1_t":"Radiateur plafonnier (salle de bain)","biz.b2_t":"Éclairage LED intégré","biz.b3_t":"Radiateur intérieur","biz.b4_t":"Panneaux muraux","biz.b5_t":"Ventilateurs et petits appareils",
+  "stats.1":"Cinq gammes","stats.2":"Double modèle","stats.3":"Traçabilité","stats.4":"Collaboration R&D"
+},
+de:{
+  "nav.home":"Start","nav.products":"Produkte","nav.about":"Über uns","nav.quality":"F&E und Qualität","nav.partnership":"Partnerschaft","nav.contact":"Kontakt",
+  "hero.eyebrow":"Komfortgeräte · F&E","hero.title_a":"Für Ihr Zuhause,","hero.title_b":"Wärme und Komfort","hero.cta1":"Produkte ansehen","hero.cta2":"Kooperation besprechen",
+  "home.cat_t":"Geschäftsfelder","home.cta_t":"Suchen Sie Produkte oder eine OEM/ODM-Fertigung?","home.cta_s":"Stöbern Sie im Produktcenter oder kontaktieren Sie uns.",
+  "prod.title":"Produktcenter","prod.detail":"Details ansehen","prod.ask":"Dieses Modell anfragen","prod.back":"Zur Produktübersicht","prod.other":"Gleiche Kategorie","prod.related":"Ähnliche Produkte",
+  "prod.highlights":"Kernpunkte","prod.specs":"Technische Daten","prod.features":"Funktionen & Vorteile","prod.tbd":"Bald verfügbar",
+  "cat.overview":"Kategorieüberblick","cat.other":"Weitere Kategorien",
+  "about.title":"Über Dongxin","quality.title":"F&E und Qualität","partn.title":"Partnerschaft & OEM/ODM","contact.title":"Kontakt",
+  "form.t":"Anfrage","form.name":"Name / Firma","form.email":"E-Mail","form.phone":"Telefon","form.msg":"Ihre Nachricht","form.submit":"Absenden",
+  "cta.ask":"Kontakt","contact.addr_label":"Adresse",
+  "biz.b1_t":"Deckenheizung (Badezimmer)","biz.b2_t":"Integrierte LED-Leuchte","biz.b3_t":"Innenheizer","biz.b4_t":"Wandpaneele","biz.b5_t":"Lüfter & Kleingeräte",
+  "stats.1":"Fünf Bereiche","stats.2":"Zwei Spuren","stats.3":"Rückverfolgbarkeit","stats.4":"F&E-Zusammenarbeit"
+},
+pt:{
+  "nav.home":"Início","nav.products":"Produtos","nav.about":"Sobre nós","nav.quality":"P&D e Qualidade","nav.partnership":"Parceria","nav.contact":"Contacto",
+  "hero.eyebrow":"Eletrodomésticos de conforto · P&D","hero.title_a":"Para o lar,","hero.title_b":"aconchego e bem-estar","hero.cta1":"Ver produtos","hero.cta2":"Falar conosco",
+  "home.cat_t":"Linhas de negócio","home.cta_t":"Procura produtos ou fabrico OEM/ODM?","home.cta_s":"Explore o centro de produtos ou contacte-nos.",
+  "prod.title":"Centro de produtos","prod.detail":"Ver detalhes","prod.ask":"Perguntar este modelo","prod.back":"Voltar aos produtos","prod.other":"Mesma categoria","prod.related":"Produtos relacionados",
+  "prod.highlights":"Pontos-chave","prod.specs":"Especificações","prod.features":"Funções e vantagens","prod.tbd":"Em breve",
+  "cat.overview":"Visão da categoria","cat.other":"Outras categorias",
+  "about.title":"Sobre a Dongxin","quality.title":"P&D e qualidade","partn.title":"Parceria e OEM/ODM","contact.title":"Contacto",
+  "form.t":"Pedido de contacto","form.name":"Nome / Empresa","form.email":"E-mail","form.phone":"Telefone","form.msg":"A sua mensagem","form.submit":"Enviar",
+  "cta.ask":"Contacto","contact.addr_label":"Morada",
+  "biz.b1_t":"Aquecedor de teto (casa de banho)","biz.b2_t":"Iluminação LED integrada","biz.b3_t":"Aquecedor interior","biz.b4_t":"Painéis de parede","biz.b5_t":"Ventiladores e eletrodomésticos",
+  "stats.1":"Cinco linhas","stats.2":"Duas vias","stats.3":"Rastreabilidade","stats.4":"Cooperação P&D"
+},
+ru:{
+  "nav.home":"Главная","nav.products":"Продукция","nav.about":"О компании","nav.quality":"НИОКР и качество","nav.partnership":"Партнёрство","nav.contact":"Контакты",
+  "hero.eyebrow":"Бытовая техника комфорта · НИОКР","hero.title_a":"Для вашего дома,","hero.title_b":"тепло и уют","hero.cta1":"Смотреть продукцию","hero.cta2":"Обсудить сотрудничество",
+  "home.cat_t":"Направления","home.cta_t":"Ищете продукцию или производство OEM/ODM?","home.cta_s":"Изучите каталог или свяжитесь с нами.",
+  "prod.title":"Каталог","prod.detail":"Подробнее","prod.ask":"Запросить модель","prod.back":"Назад к продукции","prod.other":"В этой категории","prod.related":"Похожие товары",
+  "prod.highlights":"Ключевые особенности","prod.specs":"Характеристики","prod.features":"Функции и преимущества","prod.tbd":"Скоро",
+  "cat.overview":"Обзор категории","cat.other":"Другие категории",
+  "about.title":"О Dongxin","quality.title":"НИОКР и качество","partn.title":"Сотрудничество и OEM/ODM","contact.title":"Контакты",
+  "form.t":"Обратная связь","form.name":"Имя / Компания","form.email":"E-mail","form.phone":"Телефон","form.msg":"Сообщение","form.submit":"Отправить",
+  "cta.ask":"Контакты","contact.addr_label":"Адрес",
+  "biz.b1_t":"Потолочный обогреватель (ванная)","biz.b2_t":"Встраиваемый LED-светильник","biz.b3_t":"Комнатный обогреватель","biz.b4_t":"Настенная панель","biz.b5_t":"Вытяжные вентиляторы и мелкая техника",
+  "stats.1":"Пять направлений","stats.2":"Двойной формат","stats.3":"Прослеживаемость","stats.4":"Совместные разработки"
+},
+it:{
+  "nav.home":"Home","nav.products":"Prodotti","nav.about":"Chi siamo","nav.quality":"R&D e Qualità","nav.partnership":"Partnership","nav.contact":"Contatti",
+  "hero.eyebrow":"Elettrodomestici di comfort · R&D","hero.title_a":"Per la tua casa,","hero.title_b":"calore e benessere","hero.cta1":"Vedi i prodotti","hero.cta2":"Parla con noi",
+  "home.cat_t":"Aree di business","home.cta_t":"Cerchi prodotti o produzione OEM/ODM?","home.cta_s":"Esplora il centro prodotti o contattaci.",
+  "prod.title":"Centro prodotti","prod.detail":"Dettagli","prod.ask":"Richiedi questo modello","prod.back":"Torna ai prodotti","prod.other":"Stessa categoria","prod.related":"Prodotti correlati",
+  "prod.highlights":"Punti chiave","prod.specs":"Specifiche","prod.features":"Funzioni e vantaggi","prod.tbd":"Prossimamente",
+  "cat.overview":"Panoramica categoria","cat.other":"Altre categorie",
+  "about.title":"Chi è Dongxin","quality.title":"R&D e qualità","partn.title":"Partnership e OEM/ODM","contact.title":"Contatti",
+  "form.t":"Richiesta informazioni","form.name":"Nome / Azienda","form.email":"Email","form.phone":"Telefono","form.msg":"Il tuo messaggio","form.submit":"Invia",
+  "cta.ask":"Contatti","contact.addr_label":"Indirizzo",
+  "biz.b1_t":"Termoscaldapiano da soffitto (bagno)","biz.b2_t":"Plafoniera LED integrata","biz.b3_t":"Termoventilatore interno","biz.b4_t":"Pannelli a parete","biz.b5_t":"Ventilatori e piccoli elettrodomestici",
+  "stats.1":"Cinque linee","stats.2":"Doppio modello","stats.3":"Rintracciabilità","stats.4":"Collaborazione R&D"
+},
+vi:{
+  "nav.home":"Trang chủ","nav.products":"Sản phẩm","nav.about":"Giới thiệu","nav.quality":"R&D và Chất lượng","nav.partnership":"Hợp tác","nav.contact":"Liên hệ",
+  "hero.eyebrow":"Thiết bị gia dụng tiện nghi · R&D","hero.title_a":"Cho không gian nhà bạn,","hero.title_b":"sự ấm áp và thoải mái","hero.cta1":"Xem sản phẩm","hero.cta2":"Trao đổi hợp tác",
+  "home.cat_t":"Lĩnh vực kinh doanh","home.cta_t":"Tìm sản phẩm hoặc gia công OEM/ODM?","home.cta_s":"Xem trung tâm sản phẩm hoặc liên hệ với chúng tôi.",
+  "prod.title":"Trung tâm sản phẩm","prod.detail":"Xem chi tiết","prod.ask":"Hỏi mẫu này","prod.back":"Về trung tâm sản phẩm","prod.other":"Cùng danh mục","prod.related":"Sản phẩm liên quan",
+  "prod.highlights":"Điểm nổi bật","prod.specs":"Thông số","prod.features":"Chức năng và ưu điểm","prod.tbd":"Sắp ra mắt",
+  "cat.overview":"Tổng quan danh mục","cat.other":"Danh mục khác",
+  "about.title":"Về Dongxin","quality.title":"R&D và chất lượng","partn.title":"Hợp tác và OEM/ODM","contact.title":"Liên hệ",
+  "form.t":"Gửi thắc mắc","form.name":"Họ tên / Công ty","form.email":"Email","form.phone":"Điện thoại","form.msg":"Nội dung","form.submit":"Gửi",
+  "cta.ask":"Liên hệ","contact.addr_label":"Địa chỉ",
+  "biz.b1_t":"Máy sưởi trần (phòng tắm)","biz.b2_t":"Đèn LED âm trần liền khối","biz.b3_t":"Máy sưởi trong nhà","biz.b4_t":"Tấm ốp tường","biz.b5_t":"Quạt thông gió & thiết bị nhỏ",
+  "stats.1":"Năm lĩnh vực","stats.2":"Hai mô hình","stats.3":"Truy xuất nguồn gốc","stats.4":"Hợp tác R&D"
+},
+id:{
+  "nav.home":"Beranda","nav.products":"Produk","nav.about":"Tentang Kami","nav.quality":"R&D & Kualitas","nav.partnership":"Kemitraan","nav.contact":"Kontak",
+  "hero.eyebrow":"Perangkat Nyaman Rumah Tangga · R&D","hero.title_a":"Untuk rumah Anda,","hero.title_b":"kehangatan dan kenyamanan","hero.cta1":"Lihat Produk","hero.cta2":"Diskusi Kerja Sama",
+  "home.cat_t":"Bidang Usaha","home.cta_t":"Mencari produk atau manufaktur OEM/ODM?","home.cta_s":"Jelajahi pusat produk atau hubungi kami.",
+  "prod.title":"Pusat Produk","prod.detail":"Lihat Detail","prod.ask":"Tanya Model Ini","prod.back":"Kembali ke Produk","prod.other":"Kategori Sama","prod.related":"Produk Terkait",
+  "prod.highlights":"Poin Utama","prod.specs":"Spesifikasi","prod.features":"Fungsi & Keunggulan","prod.tbd":"Segera Hadir",
+  "cat.overview":"Ringkasan Kategori","cat.other":"Kategori Lain",
+  "about.title":"Tentang Dongxin","quality.title":"R&D dan kualitas","partn.title":"Kemitraan dan OEM/ODM","contact.title":"Kontak",
+  "form.t":"Permintaan Info","form.name":"Nama / Perusahaan","form.email":"Email","form.phone":"Telepon","form.msg":"Pesan Anda","form.submit":"Kirim",
+  "cta.ask":"Kontak","contact.addr_label":"Alamat",
+  "biz.b1_t":"Pemanas plafon (kamar mandi)","biz.b2_t":"Lampu LED panel terintegrasi","biz.b3_t":"Pemanas ruangan","biz.b4_t":"Panel dinding","biz.b5_t":"Ventilator & perangkat kecil",
+  "stats.1":"Lima Lini","stats.2":"Dua Jalur","stats.3":"Telusur Balik","stats.4":"Kolaborasi R&D"
+},
+ms:{
+  "nav.home":"Laman Utama","nav.products":"Produk","nav.about":"Tentang Kami","nav.quality":"R&D & Kualiti","nav.partnership":"Perkongsian","nav.contact":"Hubungi",
+  "hero.eyebrow":"Perkakas Rumah Selesa · R&D","hero.title_a":"Untuk rumah anda,","hero.title_b":"kehangatan dan keselesaan","hero.cta1":"Lihat Produk","hero.cta2":"Bincang Kerjasama",
+  "home.cat_t":"Bidang Perniagaan","home.cta_t":"Mencari produk atau pembuatan OEM/ODM?","home.cta_s":"Layari pusat produk atau hubungi kami.",
+  "prod.title":"Pusat Produk","prod.detail":"Lihat Butiran","prod.ask":"Tanya Model Ini","prod.back":"Kembali ke Produk","prod.other":"Kategori Sama","prod.related":"Produk Berkaitan",
+  "prod.highlights":"Poin Utama","prod.specs":"Spesifikasi","prod.features":"Fungsi & Kelebihan","prod.tbd":"Akan Datang",
+  "cat.overview":"Ringkasan Kategori","cat.other":"Kategori Lain",
+  "about.title":"Tentang Dongxin","quality.title":"R&D dan kualiti","partn.title":"Perkongsian dan OEM/ODM","contact.title":"Hubungi",
+  "form.t":"Permintaan","form.name":"Nama / Syarikat","form.email":"E-mel","form.phone":"Telefon","form.msg":"Mesej Anda","form.submit":"Hantar",
+  "cta.ask":"Hubungi","contact.addr_label":"Alamat",
+  "biz.b1_t":"Pemanas siling (bilik mandi)","biz.b2_t":"Lampu LED panel bersepadu","biz.b3_t":"Pemanas dalaman","biz.b4_t":"Panel dinding","biz.b5_t":"Pengudara & peralatan kecil",
+  "stats.1":"Lima Barisan","stats.2":"Dua Model","stats.3":"Boleh Jejak","stats.4":"Kerjasama R&D"
+},
+th:{
+  "nav.home":"หน้าแรก","nav.products":"ผลิตภัณฑ์","nav.about":"เกี่ยวกับเรา","nav.quality":"วิจัยและคุณภาพ","nav.partnership":"ความร่วมมือ","nav.contact":"ติดต่อ",
+  "hero.eyebrow":"เครื่องใช้เพื่อความสะดวกสบาย · วิจัย","hero.title_a":"เพื่อบ้านของคุณ","hero.title_b":"ความอบอุ่นและสบาย","hero.cta1":"ดูผลิตภัณฑ์","hero.cta2":"ปรึกษาความร่วมมือ",
+  "home.cat_t":"กลุ่มธุรกิจ","home.cta_t":"ต้องการผลิตภัณฑ์หรือรับผลิต OEM/ODM?","home.cta_s":"ดูศูนย์ผลิตภัณฑ์หรือติดต่อเรา",
+  "prod.title":"ศูนย์ผลิตภัณฑ์","prod.detail":"รายละเอียด","prod.ask":"สอบถามรุ่นนี้","prod.back":"กลับไปผลิตภัณฑ์","prod.other":"หมวดเดียวกัน","prod.related":"ผลิตภัณฑ์ที่เกี่ยวข้อง",
+  "prod.highlights":"จุดเด่น","prod.specs":"สเปก","prod.features":"ฟังก์ชันและข้อดี","prod.tbd":"เร็วๆ นี้",
+  "cat.overview":"ภาพรวมหมวด","cat.other":"หมวดอื่น",
+  "about.title":"เกี่ยวกับ Dongxin","quality.title":"วิจัยและคุณภาพ","partn.title":"ความร่วมมือและ OEM/ODM","contact.title":"ติดต่อ",
+  "form.t":"สอบถามข้อมูล","form.name":"ชื่อ / บริษัท","form.email":"อีเมล","form.phone":"โทรศัพท์","form.msg":"ข้อความ","form.submit":"ส่ง",
+  "cta.ask":"ติดต่อ","contact.addr_label":"ที่อยู่",
+  "biz.b1_t":"เครื่องทำความร้อนฝ้าเพดาน (ห้องน้ำ)","biz.b2_t":"ไฟ LED แผงฝังฝ้า","biz.b3_t":"เครื่องทำความร้อนในร่ม","biz.b4_t":"แผ่นผนัง","biz.b5_t":"พัดลมระบายอากาศและเครื่องใช้เล็ก",
+  "stats.1":"ห้ากลุ่ม","stats.2":"สองแบบ","stats.3":"ตรวจสอบย้อนกลับได้","stats.4":"ความร่วมมือวิจัย"
+},
+tr:{
+  "nav.home":"Ana Sayfa","nav.products":"Ürünler","nav.about":"Hakkımızda","nav.quality":"Ar-Ge ve Kalite","nav.partnership":"İş Birliği","nav.contact":"İletişim",
+  "hero.eyebrow":"Konfor Ev Aletleri · Ar-Ge","hero.title_a":"Eviniz için,","hero.title_b":"sıcaklık ve konfor","hero.cta1":"Ürünleri Gör","hero.cta2":"Görüşme Yap",
+  "home.cat_t":"İş Alanları","home.cta_t":"Ürün veya OEM/ODM üretimi mi arıyorsunuz?","home.cta_s":"Ürün merkezine göz atın veya bize ulaşın.",
+  "prod.title":"Ürün Merkezi","prod.detail":"Detayları Gör","prod.ask":"Bu Modeli Sor","prod.back":"Ürünlere Dön","prod.other":"Aynı Kategori","prod.related":"İlgili Ürünler",
+  "prod.highlights":"Öne Çıkanlar","prod.specs":"Teknik Özellikler","prod.features":"Fonksiyonlar ve Avantajlar","prod.tbd":"Yakında",
+  "cat.overview":"Kategori Özeti","cat.other":"Diğer Kategoriler",
+  "about.title":"Dongxin Hakkında","quality.title":"Ar-Ge ve kalite","partn.title":"İş Birliği ve OEM/ODM","contact.title":"İletişim",
+  "form.t":"Bilgi Talebi","form.name":"Ad / Firma","form.email":"E-posta","form.phone":"Telefon","form.msg":"Mesajınız","form.submit":"Gönder",
+  "cta.ask":"İletişim","contact.addr_label":"Adres",
+  "biz.b1_t":"Tavan Isıtıcısı (Banyo)","biz.b2_t":"Entegre LED Panel","biz.b3_t":"İç Mekan Isıtıcısı","biz.b4_t":"Duvar Panelleri","biz.b5_t":"Havalandırıcılar ve Küçük Aletler",
+  "stats.1":"Beş Alan","stats.2":"Çift Yönlü","stats.3":"İz Sürülebilirlik","stats.4":"Ar-Ge İş Birliği"
+},
+nl:{
+  "nav.home":"Home","nav.products":"Producten","nav.about":"Over ons","nav.quality":"R&D en Kwaliteit","nav.partnership":"Samenwerking","nav.contact":"Contact",
+  "hero.eyebrow":"Comfortapparaten · R&D","hero.title_a":"Voor uw huis,","hero.title_b":"warmte en comfort","hero.cta1":"Bekijk producten","hero.cta2":"Praat samen",
+  "home.cat_t":"Bedrijfsactiviteiten","home.cta_t":"Zoekt u producten of OEM/ODM-productie?","home.cta_s":"Bekijk het productcentrum of neem contact op.",
+  "prod.title":"Productcentrum","prod.detail":"Details bekijken","prod.ask":"Vraag dit model aan","prod.back":"Terug naar producten","prod.other":"Zelfde categorie","prod.related":"Gerelateerde producten",
+  "prod.highlights":"Kernpunten","prod.specs":"Specificaties","prod.features":"Functies en voordelen","prod.tbd":"Binnenkort",
+  "cat.overview":"Categorieoverzicht","cat.other":"Andere categorieën",
+  "about.title":"Over Dongxin","quality.title":"R&D en kwaliteit","partn.title":"Samenwerking en OEM/ODM","contact.title":"Contact",
+  "form.t":"Contactverzoek","form.name":"Naam / Bedrijf","form.email":"E-mail","form.phone":"Telefoon","form.msg":"Uw bericht","form.submit":"Verzenden",
+  "cta.ask":"Contact","contact.addr_label":"Adres",
+  "biz.b1_t":"Plafondverwarmer (badkamer)","biz.b2_t":"Geïntegreerd LED-paneel","biz.b3_t":"Binnenkachel","biz.b4_t":"Wandpanelen","biz.b5_t":"Ventilatoren en kleine apparaten",
+  "stats.1":"Vijf lijnen","stats.2":"Twee sporen","stats.3":"Traceerbaarheid","stats.4":"R&D-samenwerking"
+},
+pl:{
+  "nav.home":"Start","nav.products":"Produkty","nav.about":"O nas","nav.quality":"B+R i Jakość","nav.partnership":"Współpraca","nav.contact":"Kontakt",
+  "hero.eyebrow":"Sprzęt komfortowy · B+R","hero.title_a":"Dla domu,","hero.title_b":"ciepło i komfort","hero.cta1":"Zobacz produkty","hero.cta2":"Porozmawiaj o współpracy",
+  "home.cat_t":"Obszary działalności","home.cta_t":"Szukasz produktów lub produkcji OEM/ODM?","home.cta_s":"Przejrzyj centrum produktów lub skontaktuj się z nami.",
+  "prod.title":"Centrum produktów","prod.detail":"Szczegóły","prod.ask":"Zapytaj o ten model","prod.back":"Wróć do produktów","prod.other":"Ta sama kategoria","prod.related":"Powiązane produkty",
+  "prod.highlights":"Kluczowe punkty","prod.specs":"Specyfikacja","prod.features":"Funkcje i zalety","prod.tbd":"Wkrótce",
+  "cat.overview":"Przegląd kategorii","cat.other":"Inne kategorie",
+  "about.title":"O Dongxin","quality.title":"B+R i jakość","partn.title":"Współpraca i OEM/ODM","contact.title":"Kontakt",
+  "form.t":"Zapytanie","form.name":"Imię / Firma","form.email":"E-mail","form.phone":"Telefon","form.msg":"Wiadomość","form.submit":"Wyślij",
+  "cta.ask":"Kontakt","contact.addr_label":"Adres",
+  "biz.b1_t":"Ogrzewacz sufitowy (łazienka)","biz.b2_t":"Zintegrowana lampa LED panelowa","biz.b3_t":"Ogrzewacz pomieszczeń","biz.b4_t":"Panele ścienne","biz.b5_t":"Wentylatory i małe urządzenia",
+  "stats.1":"Pięć linii","stats.2":"Dwa tryby","stats.3":"Identyfikowalność","stats.4":"Współpraca B+R"
+},
+sv:{
+  "nav.home":"Startsida","nav.products":"Produkter","nav.about":"Om oss","nav.quality":"FoU och kvalitet","nav.partnership":"Samarbete","nav.contact":"Kontakt",
+  "hero.eyebrow":"Komfortprodukter · FoU","hero.title_a":"För hemmet,","hero.title_b":"värme och komfort","hero.cta1":"Se produkter","hero.cta2":"Prata samarbete",
+  "home.cat_t":"Verksamhetsområden","home.cta_t":"Söker du produkter eller OEM/ODM-tillverkning?","home.cta_s":"Utforska produktcentret eller kontakta oss.",
+  "prod.title":"Produktcenter","prod.detail":"Se detaljer","prod.ask":"Fråga denna modell","prod.back":"Tillbaka till produkter","prod.other":"Samma kategori","prod.related":"Relaterade produkter",
+  "prod.highlights":"Nyckelpunkter","prod.specs":"Specifikationer","prod.features":"Funktioner och fördelar","prod.tbd":"Kommer snart",
+  "cat.overview":"Kategoröversikt","cat.other":"Andra kategorier",
+  "about.title":"Om Dongxin","quality.title":"FoU och kvalitet","partn.title":"Samarbete och OEM/ODM","contact.title":"Kontakt",
+  "form.t":"Förfrågan","form.name":"Namn / Företag","form.email":"E-post","form.phone":"Telefon","form.msg":"Ditt meddelande","form.submit":"Skicka",
+  "cta.ask":"Kontakt","contact.addr_label":"Adress",
+  "biz.b1_t":"Takvärmare (badrum)","biz.b2_t":"Integrerad LED-panel","biz.b3_t":"Inomhusvärmare","biz.b4_t":"Väggpaneler","biz.b5_t":"Fläktar och småapparater",
+  "stats.1":"Fem områden","stats.2":"Två spår","stats.3":"Spårbarhet","stats.4":"FoU-samarbete"
+},
+da:{
+  "nav.home":"Forside","nav.products":"Produkter","nav.about":"Om os","nav.quality":"F&U og Kvalitet","nav.partnership":"Samarbejde","nav.contact":"Kontakt",
+  "hero.eyebrow":"Komfortapparater · F&U","hero.title_a":"Til dit hjem,","hero.title_b":"varme og komfort","hero.cta1":"Se produkter","hero.cta2":"Drøft samarbejde",
+  "home.cat_t":"Forretningsområder","home.cta_t":"Søger du produkter eller OEM/ODM-produktion?","home.cta_s":"Se produktcentret eller kontakt os.",
+  "prod.title":"Produktcenter","prod.detail":"Se detaljer","prod.ask":"Spørg om denne model","prod.back":"Tilbage til produkter","prod.other":"Samme kategori","prod.related":"Relaterede produkter",
+  "prod.highlights":"Hovedpunkter","prod.specs":"Specifikationer","prod.features":"Funktioner og fordele","prod.tbd":"Kommer snart",
+  "cat.overview":"Kategorioversigt","cat.other":"Andre kategorier",
+  "about.title":"Om Dongxin","quality.title":"F&U og kvalitet","partn.title":"Samarbejde og OEM/ODM","contact.title":"Kontakt",
+  "form.t":"Forespørgsel","form.name":"Navn / Virksomhed","form.email":"E-mail","form.phone":"Telefon","form.msg":"Din besked","form.submit":"Send",
+  "cta.ask":"Kontakt","contact.addr_label":"Adresse",
+  "biz.b1_t":"Loftvarmer (badeværelse)","biz.b2_t":"Integreret LED-panel","biz.b3_t":"Indendørsvarmer","biz.b4_t":"Vægpaneler","biz.b5_t":"Ventilatorer og småapparater",
+  "stats.1":"Fem linjer","stats.2":"To spor","stats.3":"Sporbarhed","stats.4":"F&U-samarbejde"
+},
+nb:{
+  "nav.home":"Hjem","nav.products":"Produkter","nav.about":"Om oss","nav.quality":"F&U og Kvalitet","nav.partnership":"Samarbeid","nav.contact":"Kontakt",
+  "hero.eyebrow":"Komfortapparater · F&U","hero.title_a":"For hjemmet ditt,","hero.title_b":"varme og komfort","hero.cta1":"Se produkter","hero.cta2":"Snakk om samarbeid",
+  "home.cat_t":"Forretningsområder","home.cta_t":"Ser du etter produkter eller OEM/ODM-produksjon?","home.cta_s":"Utforsk produktsenteret eller kontakt oss.",
+  "prod.title":"Produktsenter","prod.detail":"Se detaljer","prod.ask":"Spør om denne modellen","prod.back":"Tilbake til produkter","prod.other":"Samme kategori","prod.related":"Relaterte produkter",
+  "prod.highlights":"Hovedpunkter","prod.specs":"Spesifikasjoner","prod.features":"Funksjoner og fordeler","prod.tbd":"Kommer snart",
+  "cat.overview":"Kategorioversikt","cat.other":"Andre kategorier",
+  "about.title":"Om Dongxin","quality.title":"F&U og kvalitet","partn.title":"Samarbeid og OEM/ODM","contact.title":"Kontakt",
+  "form.t":"Forespørsel","form.name":"Navn / Bedrift","form.email":"E-post","form.phone":"Telefon","form.msg":"Meldingen din","form.submit":"Send",
+  "cta.ask":"Kontakt","contact.addr_label":"Adresse",
+  "biz.b1_t":"Takvarmer (bad)","biz.b2_t":"Integrert LED-panel","biz.b3_t":"Innendørsvarmer","biz.b4_t":"Veggpaneler","biz.b5_t":"Ventilatorer og små apparater",
+  "stats.1":"Fem områder","stats.2":"To spor","stats.3":"Sporbarhet","stats.4":"F&U-samarbeid"
+},
+fi:{
+  "nav.home":"Etusivu","nav.products":"Tuotteet","nav.about":"Meistä","nav.quality":"Tutkimus ja Laatu","nav.partnership":"Yhteistyö","nav.contact":"Yhteystiedot",
+  "hero.eyebrow":"Viihtyvyyslaitteet · Tutkimus","hero.title_a":"Kotiisi,","hero.title_b":"lämpö ja mukavuus","hero.cta1":"Katso tuotteet","hero.cta2":"Keskustele yhteistyöstä",
+  "home.cat_t":"Liiketoiminta-alueet","home.cta_t":"Etsitkö tuotteita tai OEM/ODM-valmistusta?","home.cta_s":"Selaa tuotekeskusta tai ota yhteyttä.",
+  "prod.title":"Tuotekeskus","prod.detail":"Näytä tiedot","prod.ask":"Kysy tätä mallia","prod.back":"Takaisin tuotteisiin","prod.other":"Sama kategoria","prod.related":"Liittyvät tuotteet",
+  "prod.highlights":"Keskeiset pisteet","prod.specs":"Tekniset tiedot","prod.features":"Toiminnot ja edut","prod.tbd":"Tulossa",
+  "cat.overview":"Kategoria","cat.other":"Muut kategoriat",
+  "about.title":"Tietoa Dongxinista","quality.title":"Tutkimus ja laatu","partn.title":"Yhteistyö ja OEM/ODM","contact.title":"Yhteystiedot",
+  "form.t":"Pyynnön lähetys","form.name":"Nimi / Yritys","form.email":"Sähköposti","form.phone":"Puhelin","form.msg":"Viesti","form.submit":"Lähetä",
+  "cta.ask":"Yhteystiedot","contact.addr_label":"Osoite",
+  "biz.b1_t":"Kattolämmitin (kylpyhuone)","biz.b2_t":"Integroitu LED-paneeli","biz.b3_t":"Sisätilanlämmitin","biz.b4_t":"Sein paneelit","biz.b5_t":"Tuulettimet ja pienlaitteet",
+  "stats.1":"Viisi aluetta","stats.2":"Kaksi tapaa","stats.3":"Jäljitettävyys","stats.4":"Tutkimusyhteistyö"
+},
+el:{
+  "nav.home":"Αρχική","nav.products":"Προϊόντα","nav.about":"Σχετικά","nav.quality":"Έρευνα & Ποιότητα","nav.partnership":"Συνεργασία","nav.contact":"Επικοινωνία",
+  "hero.eyebrow":"Συσκευές άνεσης · Έρευνα","hero.title_a":"Για το σπίτι σας,","hero.title_b":"ζεστασιά και άνεση","hero.cta1":"Δείτε προϊόντα","hero.cta2":"Συζήτηση συνεργασίας",
+  "home.cat_t":"Τομείς δραστηριότητας","home.cta_t":"Ψάχνετε προϊόντα ή κατασκευή OEM/ODM;","home.cta_s":"Περιηγηθείτε στο κέντρο προϊόντων ή επικοινωνήστε μαζί μας.",
+  "prod.title":"Κέντρο προϊόντων","prod.detail":"Λεπτομέρειες","prod.ask":"Ρωτήστε αυτό το μοντέλο","prod.back":"Επιστροφή στα προϊόντα","prod.other":"Ίδια κατηγορία","prod.related":"Σχετικά προϊόντα",
+  "prod.highlights":"Βασικά σημεία","prod.specs":"Προδιαγραφές","prod.features":"Λειτουργίες και πλεονεκτήματα","prod.tbd":"Σύντομα",
+  "cat.overview":"Επισκόπηση κατηγορίας","cat.other":"Άλλες κατηγορίες",
+  "about.title":"Σχετικά με τη Dongxin","quality.title":"Έρευνα και ποιότητα","partn.title":"Συνεργασία και OEM/ODM","contact.title":"Επικοινωνία",
+  "form.t":"Αίτημα πληροφοριών","form.name":"Όνομα / Εταιρεία","form.email":"Email","form.phone":"Τηλέφωνο","form.msg":"Το μήνυμά σας","form.submit":"Αποστολή",
+  "cta.ask":"Επικοινωνία","contact.addr_label":"Διεύθυνση",
+  "biz.b1_t":"Θερμαντήρας οροφής (μπάνιο)","biz.b2_t":"Ενσωματωμένο LED πάνελ","biz.b3_t":"Θερμαντήρας εσωτερικού χώρου","biz.b4_t":"Τοίχοι πάνελ","biz.b5_t":"Αεριστήρες και μικρές συσκευές",
+  "stats.1":"Πέντε τομείς","stats.2":"Δύο τρόποι","stats.3":"Ιχνηλασιμότητα","stats.4":"Ερευνητική συνεργασία"
+},
+cs:{
+  "nav.home":"Domů","nav.products":"Produkty","nav.about":"O nás","nav.quality":"Výzkum a Kvalita","nav.partnership":"Spolupráce","nav.contact":"Kontakt",
+  "hero.eyebrow":"Komfortní spotřebiče · Výzkum","hero.title_a":"Pro váš domov,","hero.title_b":"teplo a pohodlí","hero.cta1":"Zobrazit produkty","hero.cta2":"Probrat spolupráci",
+  "home.cat_t":"Oborové oblasti","home.cta_t":"Hledáte produkty nebo výrobu OEM/ODM?","home.cta_s":"Prohlédněte si centrum produktů nebo nás kontaktujte.",
+  "prod.title":"Centrum produktů","prod.detail":"Podrobnosti","prod.ask":"Dotaz na model","prod.back":"Zpět na produkty","prod.other":"Stejná kategorie","prod.related":"Související produkty",
+  "prod.highlights":"Klíčové body","prod.specs":"Specifikace","prod.features":"Funkce a výhody","prod.tbd":"Již brzy",
+  "cat.overview":"Přehled kategorie","cat.other":"Další kategorie",
+  "about.title":"O Dongxin","quality.title":"Výzkum a kvalita","partn.title":"Spolupráce a OEM/ODM","contact.title":"Kontakt",
+  "form.t":"Dotaz","form.name":"Jméno / Firma","form.email":"E-mail","form.phone":"Telefon","form.msg":"Zpráva","form.submit":"Odeslat",
+  "cta.ask":"Kontakt","contact.addr_label":"Adresa",
+  "biz.b1_t":"Stropní ohřívač (koupelna)","biz.b2_t":"Integrovaný LED panel","biz.b3_t":"Vnitřní ohřívač","biz.b4_t":"Stěnové panely","biz.b5_t":"Ventilátory a malé spotřebiče",
+  "stats.1":"Pět oblastí","stats.2":"Dvě cesty","stats.3":"Sledovatelnost","stats.4":"Výzkumná spolupráce"
+},
+ro:{
+  "nav.home":"Acasă","nav.products":"Produse","nav.about":"Despre noi","nav.quality":"Cercetare și Calitate","nav.partnership":"Parteneriat","nav.contact":"Contact",
+  "hero.eyebrow":"Aparate de confort · Cercetare","hero.title_a":"Pentru locuința dvs.,","hero.title_b":"căldură și confort","hero.cta1":"Vezi produse","hero.cta2":"Discută un parteneriat",
+  "home.cat_t":"Domenii de activitate","home.cta_t":"Căutați produse sau producție OEM/ODM?","home.cta_s":"Răsfoiți centrul de produse sau contactați-ne.",
+  "prod.title":"Centru produse","prod.detail":"Detalii","prod.ask":"Întrebați acest model","prod.back":"Înapoi la produse","prod.other":"Aceeași categorie","prod.related":"Produse similare",
+  "prod.highlights":"Puncte cheie","prod.specs":"Specificații","prod.features":"Funcții și avantaje","prod.tbd":"În curând",
+  "cat.overview":"Privire generală categorie","cat.other":"Alte categorii",
+  "about.title":"Despre Dongxin","quality.title":"Cercetare și calitate","partn.title":"Parteneriat și OEM/ODM","contact.title":"Contact",
+  "form.t":"Solicitare informații","form.name":"Nume / Firmă","form.email":"E-mail","form.phone":"Telefon","form.msg":"Mesajul dvs.","form.submit":"Trimite",
+  "cta.ask":"Contact","contact.addr_label":"Adresă",
+  "biz.b1_t":"Încălzitor de tavan (baie)","biz.b2_t":"Panou LED integrat","biz.b3_t":"Încălzitor interior","biz.b4_t":"Panouri de perete","biz.b5_t":"Ventilatoare și electrocasnice mici",
+  "stats.1":"Cinci domenii","stats.2":"Două modele","stats.3":"Trasabilitate","stats.4":"Colaborare în cercetare"
+},
+hi:{
+  "nav.home":"होम","nav.products":"उत्पाद","nav.about":"हमारे बारे में","nav.quality":"अनुसंधान और गुणवत्ता","nav.partnership":"साझेदारी","nav.contact":"संपर्क",
+  "hero.eyebrow":"आरामदायक उपकरण · अनुसंधान","hero.title_a":"आपके घर के लिए,","hero.title_b":"गर्माहट और आराम","hero.cta1":"उत्पाद देखें","hero.cta2":"साझेदारी चर्चा करें",
+  "home.cat_t":"व्यवसाय क्षेत्र","home.cta_t":"क्या आप उत्पाद या OEM/ODM निर्माण खोज रहे हैं?","home.cta_s":"उत्पाद केंद्र देखें या हमसे संपर्क करें।",
+  "prod.title":"उत्पाद केंद्र","prod.detail":"विवरण देखें","prod.ask":"इस मॉडल के बारे में पूछें","prod.back":"उत्पादों पर वापस जाएँ","prod.other":"समान श्रेणी","prod.related":"संबंधित उत्पाद",
+  "prod.highlights":"मुख्य बिंदु","prod.specs":"विनिर्देश","prod.features":"कार्य और लाभ","prod.tbd":"जल्द आ रहा है",
+  "cat.overview":"श्रेणी अवलोकन","cat.other":"अन्य श्रेणियाँ",
+  "about.title":"डोंग्शिन के बारे में","quality.title":"अनुसंधान और गुणवत्ता","partn.title":"साझेदारी और OEM/ODM","contact.title":"संपर्क",
+  "form.t":"जानकारी अनुरोध","form.name":"नाम / कंपनी","form.email":"ईमेल","form.phone":"फ़ोन","form.msg":"आपका संदेश","form.submit":"भेजें",
+  "cta.ask":"संपर्क","contact.addr_label":"पता",
+  "biz.b1_t":"छत हीटर (बाथरूम)","biz.b2_t":"एकीकृत LED पैनल","biz.b3_t":"इनडोर हीटर","biz.b4_t":"दीवार पैनल","biz.b5_t":"वेंटिलेटर और छोटे उपकरण",
+  "stats.1":"पाँच क्षेत्र","stats.2":"दो मोड़","stats.3":"ट्रेसेबिलिटी","stats.4":"अनुसंधान सहयोग"
+},
+ar:{
+  "nav.home":"الرئيسية","nav.products":"المنتجات","nav.about":"من نحن","nav.quality":"البحث والجودة","nav.partnership":"الشراكة","nav.contact":"اتصل بنا",
+  "hero.eyebrow":"أجهزة الراحة · البحث والتطوير","hero.title_a":"لمنزلك،","hero.title_b":"الدفء والراحة","hero.cta1":"تصفح المنتجات","hero.cta2":"ناقش الشراكة",
+  "home.cat_t":"مجالات الأعمال","home.cta_t":"هل تبحث عن منتجات أو تصنيع OEM/ODM؟","home.cta_s":"تصفح مركز المنتجات أو تواصل معنا.",
+  "prod.title":"مركز المنتجات","prod.detail":"التفاصيل","prod.ask":"استفسر عن هذا الموديل","prod.back":"العودة للمنتجات","prod.other":"نفس الفئة","prod.related":"منتجات ذات صلة",
+  "prod.highlights":"النقاط الرئيسية","prod.specs":"المواصفات","prod.features":"الوظائف والمزايا","prod.tbd":"قريباً",
+  "cat.overview":"نظرة عامة على الفئة","cat.other":"فئات أخرى",
+  "about.title":"عن دونغشين","quality.title":"البحث والجودة","partn.title":"الشراكة و OEM/ODM","contact.title":"اتصل بنا",
+  "form.t":"طلب معلومات","form.name":"الاسم / الشركة","form.email":"البريد الإلكتروني","form.phone":"الهاتف","form.msg":"رسالتك","form.submit":"إرسال",
+  "cta.ask":"اتصل بنا","contact.addr_label":"العنوان",
+  "biz.b1_t":"سخان سقفي (حمام)","biz.b2_t":"لوحة LED مدمجة","biz.b3_t":"سخان داخلي","biz.b4_t":"ألواح جدارية","biz.b5_t":"مراوح وأجهزة صغيرة",
+  "stats.1":"خمسة مجالات","stats.2":"مساران","stats.3":"تتبع الإنتاج","stats.4":"تعاون البحث والتطوير"
+}
+};
+
+const TIMELINE = {
+  zh:[
+    {year:"2003", title:"公司创立", body:"在浙江嘉兴秀洲区王店镇成立，起步于家庭舒适电器相关产品。"},
+    {year:"2008", title:"拓展吊顶与取暖产品线", body:"（示例节点）逐步形成吊顶电器与取暖器产品方向。"},
+    {year:"2015", title:"建立检验与追溯流程", body:"（示例节点）完善出厂检验与批次记录环节。"},
+    {year:"2020", title:"布局智能化方向", body:"（示例节点）开始关注联网与智能交互产品方向。"},
+    {year:"2026", title:"推进 AI 智能浴霸", body:"（示例节点）持续探索语音协同与人体感知等智能能力。"}
+  ],
+  en:[
+    {year:"2003", title:"Company Founded", body:"Established in Wangdian, Xiuzhou, Jiaxing, Zhejiang, starting with comfort appliances."},
+    {year:"2008", title:"Heating & Ceiling Lines", body:"(Sample) Ceiling appliances and heater lines take shape."},
+    {year:"2015", title:"Inspection & Traceability", body:"(Sample) Outgoing inspection and batch records are improved."},
+    {year:"2020", title:"Smart Direction", body:"(Sample) Connected and smart-interaction products are explored."},
+    {year:"2026", title:"AI Bath Heater", body:"(Sample) Voice collaboration and presence sensing are explored further."}
+  ]
+};
+
+const PROC = {
+  zh:[["需求对接","明确使用场景、预算与落地条件。"],["方案与选型","匹配品类、结构与配置，给出初步方案。"],["打样确认","制作样机并确认外观、性能与安装。"],["量产制造","按确认方案组织装配、检验与包装。"],["检验交付","完成出厂检测与交付，保留批次记录。"]],
+  en:[["Brief","Define use case, budget and installation conditions."],["Proposal & Selection","Match category, structure and config for an initial plan."],["Sampling","Build samples and confirm appearance, performance and install."],["Manufacturing","Assemble, inspect and package per the confirmed plan."],["Inspection & Delivery","Run outgoing tests, deliver and keep batch records."]]
+};
+
+const DIMS = {
+  zh:[["外观与颜色","面板造型、配色与表面质感方向。"],["材质与工艺","外壳、面板与关键结构的材料与工艺选择。"],["Logo 与包装","品牌标识位置、说明书与包装方案。"],["功率与规格","按市场与渠道需求匹配功率、尺寸与参数。"],["功能配置","功能档位、控制方式与智能选配。"],["配件配套","安装配件、连接件与配套线材。"]],
+  en:[["Appearance & Color","Panel shape, color and surface finish direction."],["Material & Finish","Materials and processes for housing, panel and structure."],["Logo & Packaging","Logo placement, manual and packaging scheme."],["Power & Specs","Power, size and parameters matched to market and channel."],["Function Set","Modes, control method and smart options."],["Accessories","Mounting parts, connectors and matching cables."]]
+};
+
+const FAQS = {
+  zh:[["是否接受小批量定制？","起订量与定制范围按品类、方案与投入程度由业务对接确认，具体以双方沟通为准。"],["是否提供自有品牌产品？","自有品牌为“吉柏利”，同时承接品牌客户的 OEM / ODM 合作。"],["本站型号参数以什么为准？","本站型号、功率、尺寸与面积均为示例展示，最终以正式规格书与量产样机为准。"]],
+  en:[["Do you accept small-batch customization?","MOQ and scope depend on category, solution and investment; confirmed per project."],["Do you offer own-brand products?","The own brand is “Jibaili”; OEM / ODM cooperation for brand clients is also available."],["What do specs follow?","Models, power, dimensions and coverage are samples; the datasheet and production unit prevail."]]
+};
+
+/* ===== 图标 ===== */
+const ICONS = {
+  bath:'<svg viewBox="0 0 24 24"><path d="M3 12h18M4 12c0 4 2.5 7 8 7s8-3 8-7M7 8c0-1.5 1.5-2.5 3-2.5S13 6.5 13 8M12 3.5c1.5 0 2.5 1 2.5 2.5"/></svg>',
+  heater:'<svg viewBox="0 0 24 24"><path d="M5 21h14M7 17h10M9 13h6M10 9c0-2 2-2 2-4M14 9c0-2 2-2 2-4"/></svg>',
+  wall:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg>',
+  small:'<svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6M9 13h4M12 20v-1"/></svg>',
+  lightbulb:'<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.8.6 1.5 1.4 1.5 2.6h4c0-1.2.7-2 1.5-2.6A6 6 0 0 0 12 3z"/></svg>',
+  arrow:'<svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  mail:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>'
+};
+
+/* ===== 状态与工具 ===== */
+const LANGS=[
+ {code:"zh",label:"中文"},{code:"en",label:"EN"},{code:"ja",label:"日本語"},{code:"ko",label:"한국어"},
+ {code:"es",label:"Español"},{code:"fr",label:"Français"},{code:"de",label:"Deutsch"},{code:"pt",label:"Português"},
+ {code:"it",label:"Italiano"},{code:"ru",label:"Русский"},{code:"ar",label:"العربية"},{code:"hi",label:"हिन्दी"},
+ {code:"vi",label:"Tiếng Việt"},{code:"th",label:"ไทย"},{code:"id",label:"Indonesia"},{code:"ms",label:"Melayu"},
+ {code:"tr",label:"Türkçe"},{code:"nl",label:"Nederlands"},{code:"pl",label:"Polski"},{code:"sv",label:"Svenska"},
+ {code:"da",label:"Dansk"},{code:"nb",label:"Norsk"},{code:"fi",label:"Suomi"},{code:"el",label:"Ελληνικά"},
+ {code:"cs",label:"Čeština"},{code:"ro",label:"Română"}
+];
+let L = localStorage.getItem("dongxin-lang") || "zh";
+if(!LANGS.some(x=>x.code===L)) L="zh";
+const $ = s=>document.querySelector(s);
+const t = k=> (I18N[L] && I18N[L][k]) || I18N.en[k] || I18N.zh[k] || k;
+const catBy = slug=>CATS.find(c=>c.slug===slug);
+const prodBy = slug=>PRODUCTS.find(p=>p.slug===slug);
+const prodsByCat = c=>PRODUCTS.filter(p=>p.cat===c);
+const pl = o=> o && (o[L] || o.en || o.zh) || o;
+const esc = s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const imgUrl = k=>IMG[k];
+const CONTACT_EMAIL = "info@zjdongxin.net";
+
+function parseRoute(){
+  const h=(location.hash||"#/home").replace(/^#\/?/,"");
+  const parts=h.split("/").filter(Boolean);
+  if(!parts.length) return {name:"home"};
+  const name=parts[0];
+  if(name==="category"&&parts[1]) return {name:"category",slug:parts[1]};
+  if(name==="product"&&parts[1]) return {name:"product",slug:parts[1]};
+  if(["home","products","about","quality","partnership","contact"].includes(name)) return {name};
+  return {name:"home"};
+}
+
+/* ===== 片段模板 ===== */
+function heroImg(){return `<div class="hero-media reveal"><img src="${imgUrl("gate")}" alt="${esc(t("hero.tag"))}" loading="eager"><div class="tag">${esc(t("hero.tag"))}</div></div>`}
+
+function ctaBlock(){
+  return `<section class="section"><div class="wrap"><div class="cta reveal">
+    <div><h2>${esc(t("home.cta_t"))}</h2><p>${esc(t("home.cta_s"))}</p></div>
+    <a class="btn" href="#/contact">${esc(t("cta.ask"))}</a>
+  </div></div></section>`;
+}
+
+function productCard(p){
+  const c=catBy(p.cat);
+  return `<a class="p-card reveal" href="#/product/${p.slug}">
+    ${p.noimg
+      ?`<div class="p-img p-empty"><span>${esc(t("prod.tbd"))}</span></div>`
+      :`<div class="p-img"><img src="${imgUrl(p.img)}" alt="${esc(pl(p).name)}" loading="lazy"></div>`}
+    <div class="p-body">
+      <span class="p-cat">${esc(pl(c).name)}</span>
+      <h3>${esc(pl(p).name)}</h3>
+      <p>${esc(pl(p).tagline)}</p>
+      <div class="p-foot"><span class="p-code">${p.slug.toUpperCase()}</span><span class="link">${esc(t("prod.detail"))} ${ICONS.arrow}</span></div>
+    </div>
+  </a>`;
+}
+
+function viewHome(){
+  const featured=PRODUCTS.find(p=>p.featured);
+  return `
+  <section class="hero"><div class="wrap hero-grid">
+    <div class="reveal">
+      <span class="eyebrow">${esc(t("hero.eyebrow"))}</span>
+      <h1>${esc(t("hero.title_a"))}<span class="accent">${esc(t("hero.title_b"))}</span></h1>
+      <p class="hero-sub">${esc(t("hero.sub"))}</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#/products">${esc(t("hero.cta1"))} ${ICONS.arrow}</a>
+        <a class="btn btn-ghost" href="#/partnership">${esc(t("hero.cta2"))}</a>
+      </div>
+      <div class="hero-meta">
+        <div><b>${esc(t("hero.m1s"))}</b><span>${esc(t("hero.m1"))}</span></div>
+        <div><b>${esc(t("hero.m2s"))}</b><span>${esc(t("hero.m2"))}</span></div>
+        <div><b>${esc(t("hero.m3s"))}</b><span>${esc(t("hero.m3"))}</span></div>
+      </div>
+    </div>
+    ${heroImg()}
+  </div></section>
+
+  <section class="section"><div class="wrap">
+    <div class="stat-strip">
+      ${[["stats.1","stats.1s"],["stats.2","stats.2s"],["stats.3","stats.3s"],["stats.4","stats.4s"]].map(([a,b])=>`<div class="stat reveal"><b>${esc(t(a))}</b><span>${esc(t(b))}</span></div>`).join("")}
+    </div>
+  </div></section>
+
+  <section class="section"><div class="wrap">
+    <div class="sec-head reveal"><span class="eyebrow">${esc(t("home.cat_t"))}</span><h2 class="sec-title">${esc(t("home.cat_t"))}</h2><p class="sec-sub">${esc(t("home.cat_s"))}</p></div>
+    <div class="grid-cats">
+      ${CATS.map(c=>`<a class="card reveal" href="#/category/${c.slug}">
+        <div class="icon">${ICONS[c.icon]}</div>
+        <h3>${esc(pl(c).name)}</h3><p>${esc(pl(c).desc)}</p>
+        <span class="link">${esc(t("prod.detail"))} ${ICONS.arrow}</span>
+      </a>`).join("")}
+    </div>
+  </div></section>
+
+  <section class="section"><div class="wrap">
+    <div class="band reveal">
+      <div class="band-grid">
+        <div class="band-media">${featured.noimg
+          ?`<div class="p-empty"><span>${esc(t("prod.tbd"))}</span></div>`
+          :`<img src="${imgUrl(featured.img)}" alt="${esc(pl(featured).name)}" loading="lazy">`}</div>
+        <div>
+          <span class="eyebrow">${esc(t("home.feature_t"))}</span>
+          <h2 class="sec-title" style="margin-top:14px">${esc(pl(featured).name)}</h2>
+          <p class="sec-sub" style="margin-top:12px">${esc(t("home.feature_s"))}</p>
+          <div class="points">
+            ${pl(featured).highlights.map(h=>`<div class="point"><p>${esc(h)}</p></div>`).join("")}
+          </div>
+          <div class="hero-cta" style="margin-top:24px"><a class="btn btn-primary" href="#/product/${featured.slug}">${esc(t("prod.detail"))} ${ICONS.arrow}</a></div>
+        </div>
+      </div>
+      ${featured.teardown?`<div class="teardown" style="margin-top:28px">
+        <iframe src="teardown.html" title="${esc(t("prod.3d_t"))}" loading="lazy"></iframe>
+        <div class="teardown-hint">${esc(t("prod.3d_d"))} · ${esc(t("prod.3d_hint"))}</div>
+      </div>`:""}
+    </div>
+  </div></section>
+
+  <section class="section"><div class="wrap">
+    <div class="sec-head reveal"><h2 class="sec-title">${esc(t("home.adv_t"))}</h2></div>
+    <div class="grid-4">
+      ${[["adv1_t","adv1_d"],["adv2_t","adv2_d"],["adv3_t","adv3_d"],["adv4_t","adv4_d"]].map(([h,d])=>`<div class="card reveal"><h3>${esc(t(h))}</h3><p>${esc(t(d))}</p></div>`).join("")}
+    </div>
+  </div></section>
+
+  ${ctaBlock()}`;
+}
+
+function viewProducts(){
+  let html=`<section class="page-header"><div class="wrap">
+    <span class="eyebrow">${esc(t("prod.eyebrow"))}</span>
+    <h1>${esc(t("prod.title"))}</h1><p>${esc(t("prod.sub"))}</p>
+  </div></section>`;
+  CATS.forEach(c=>{
+    const list=prodsByCat(c.slug);
+    if(!list.length) return;
+    html+=`<section class="section" style="padding-top:24px"><div class="wrap">
+      <div class="sec-head reveal"><h2 class="sec-title" style="font-size:1.4rem">${esc(pl(c).name)}</h2><p class="sec-sub">${esc(pl(c).desc)}</p></div>
+      <div class="grid-3">${list.map(productCard).join("")}</div>
+    </div></section>`;
+  });
+  return html;
+}
+
+function viewCategory(slug){
+  const c=catBy(slug);
+  if(!c) return viewProducts();
+  const list=prodsByCat(c.slug);
+  return `
+  <section class="page-header"><div class="wrap">
+    <div class="breadcrumb"><a href="#/home">${esc(t("nav.home"))}</a><span class="sep">/</span><a href="#/products">${esc(t("nav.products"))}</a><span class="sep">/</span><span>${esc(pl(c).name)}</span></div>
+    <span class="eyebrow">${esc(t("cat.overview"))}</span>
+    <h1>${esc(pl(c).name)}</h1><p>${esc(pl(c).desc)}</p>
+  </div></section>
+  <section class="section" style="padding-top:24px"><div class="wrap">
+    <div class="grid-3">${list.map(productCard).join("")}</div>
+  </div></section>
+  <section class="section"><div class="wrap">
+    <div class="sec-head reveal"><h2 class="sec-title" style="font-size:1.3rem">${esc(t("cat.other"))}</h2></div>
+    <div class="grid-4">${CATS.filter(x=>x.slug!==c.slug).map(x=>`<a class="card reveal" href="#/category/${x.slug}"><div class="icon">${ICONS[x.icon]}</div><h3>${esc(pl(x).name)}</h3></a>`).join("")}</div>
+  </div></section>`;
+}
+
+function viewProduct(slug){
+  const p=prodBy(slug);
+  if(!p) return viewProducts();
+  const c=catBy(p.cat);
+  const related=prodsByCat(p.cat).filter(x=>x.slug!==p.slug);
+  const other=PRODUCTS.filter(x=>x.slug!==p.slug && x.cat!==p.cat).slice(0,3);
+  return `
+  <section class="section"><div class="wrap">
+    <div class="breadcrumb"><a href="#/home">${esc(t("nav.home"))}</a><span class="sep">/</span><a href="#/products">${esc(t("nav.products"))}</a><span class="sep">/</span><a href="#/category/${c.slug}">${esc(pl(c).name)}</a><span class="sep">/</span><span>${esc(pl(p).name)}</span></div>
+    <div class="product-layout">
+      ${p.noimg
+        ?`<div class="p-img p-empty reveal"><span>${esc(t("prod.tbd"))}</span></div>`
+        :p.sheet
+        ?`<a class="p-sheet reveal" href="${imgUrl(p.sheet)}" target="_blank" rel="noopener" title="${esc(t("prod.sheet"))}"><img src="${imgUrl(p.sheet)}" alt="${esc(pl(p).name)}" loading="lazy"></a>`
+        :`<div class="p-img reveal"><img src="${imgUrl(p.img)}" alt="${esc(pl(p).name)}" loading="lazy"></div>`}
+      <div>
+        ${p.featured?`<span class="p-badge" style="margin-bottom:14px;display:inline-flex">AI</span>`:""}
+        <h1 class="sec-title">${esc(pl(p).name)}</h1>
+        <p class="sec-sub" style="margin-top:10px">${esc(pl(p).tagline)}</p>
+        <div class="feat-list" style="margin-top:20px">${pl(p).highlights.map(h=>`<li>${esc(h)}</li>`).join("")}</div>
+        ${p.sheet?"":`
+        <table class="spec-table">
+          <tbody>${pl(p).specs.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</tbody>
+        </table>
+        <div class="feat-list">${pl(p).features.map(f=>`<li>${esc(f)}</li>`).join("")}</div>`}
+        <div class="detail-actions">
+          <a class="btn btn-primary" href="#/contact">${esc(t("prod.ask"))} ${ICONS.arrow}</a>
+          <a class="btn btn-ghost" href="#/products">${esc(t("prod.back"))}</a>
+        </div>
+        <p class="note">${esc(t("prod.note"))}</p>
+      </div>
+    </div>
+    ${p.teardown?`<div class="teardown reveal" style="margin-top:40px">
+      <iframe src="teardown.html" title="${esc(t("prod.3d_t"))}" loading="lazy"></iframe>
+      <div class="teardown-hint">${esc(t("prod.3d_d"))} · ${esc(t("prod.3d_hint"))}</div>
+    </div>`:""}
+  </div></section>
+
+  ${related.length?`<section class="section"><div class="wrap">
+    <div class="sec-head reveal"><h2 class="sec-title" style="font-size:1.3rem">${esc(t("prod.other"))}</h2></div>
+    <div class="grid-3">${related.map(productCard).join("")}</div>
+  </div></section>`:""}
+
+  ${other.length?`<section class="section"><div class="wrap">
+    <div class="sec-head reveal"><h2 class="sec-title" style="font-size:1.3rem">${esc(t("prod.related"))}</h2></div>
+    <div class="grid-3">${other.map(productCard).join("")}</div>
+  </div></section>`:""}`;
+}
+
+function viewAbout(){
+  return `
+  <section class="page-header"><div class="wrap">
+    <span class="eyebrow">${esc(t("about.eyebrow"))}</span>
+    <h1>${esc(t("about.title"))}</h1><p>${esc(t("about.lead"))}</p>
+  </div></section>
+  <section class="section"><div class="wrap split">
+    <img src="${imgUrl("yard")}" alt="${esc(t("about.title"))}" loading="lazy" class="reveal">
+    <div class="reveal">
+      <h2 class="sec-title">${esc(t("about.s1_t"))}</h2>
+      <p>${esc(t("about.p1"))}</p><p>${esc(t("about.p2"))}</p>
+      <div class="facts">
+        ${[["about.f1v","about.f1t"],["about.f2v","about.f2t"],["about.f3v","about.f3t"],["about.f4v","about.f4t"]].map(([v,k])=>`<div class="fact"><b>${esc(t(v))}</b><span>${esc(t(k))}</span></div>`).join("")}
+      </div>
+    </div>
+  </div></section>
+  <section class="section"><div class="wrap">
+    <div class="sec-head reveal"><h2 class="sec-title">${esc(t("about.tl_t"))}</h2><p class="sec-sub">${esc(t("about.tl_note"))}</p></div>
+    <div class="timeline">
+      ${TIMELINE[L].map(x=>`<div class="tl-item reveal"><div class="tl-year">${esc(x.year)}</div><div class="tl-body"><b>${esc(x.title)}</b><span>${esc(x.body)}</span></div></div>`).join("")}
+    </div>
+  </div></section>
+  ${ctaBlock()}`;
+}
+
+function viewQuality(){
+  return `
+  <section class="page-header"><div class="wrap">
+    <span class="eyebrow">${esc(t("quality.eyebrow"))}</span>
+    <h1>${esc(t("quality.title"))}</h1><p>${esc(t("quality.p1"))}</p>
+  </div></section>
+  <section class="section" style="padding-top:24px"><div class="wrap">
+    <div class="caps">
+      ${[["q.c1_t","q.c1_d"],["q.c2_t","q.c2_d"],["q.c3_t","q.c3_d"]].map(([h,d],i)=>`<div class="cap reveal"><div class="num">0${i+1}</div><h3>${esc(t(h))}</h3><p>${esc(t(d))}</p></div>`).join("")}
+    </div>
+  </div></section>
+  <section class="section"><div class="wrap split">
+    <div class="reveal">
+      <h2 class="sec-title">${esc(t("q.lab_t"))}</h2><p>${esc(t("q.lab_p"))}</p>
+      <div class="chips">${["q.chip1","q.chip2","q.chip3","q.chip4"].map(k=>`<span class="chip">${esc(t(k))}</span>`).join("")}</div>
+    </div>
+    <img src="${imgUrl("pcb")}" alt="${esc(t("q.lab_t"))}" loading="lazy" class="reveal">
+  </div></section>
+  <section class="section"><div class="wrap">
+    <div class="steps">
+      ${[["q.s1","q.s1s"],["q.s2","q.s2s"],["q.s3","q.s3s"]].map(([n,s],i,a)=>`<div class="step reveal"><b>${esc(t(n))}</b><span>${esc(t(s))}</span></div>${i<a.length-1?'<div class="step-arrow">→</div>':""}`).join("")}
+    </div>
+  </div></section>
+  <section class="section"><div class="wrap">
+    <div class="sec-head reveal"><span class="eyebrow">${esc(t("cred.eyebrow"))}</span><h2 class="sec-title">${esc(t("cred.title"))}</h2><p class="sec-sub">${esc(t("cred.note"))}</p></div>
+    <div class="cred-tags">${["cred.t1","cred.t2","cred.t3","cred.t4","cred.t5","cred.t6","cred.t7"].map(k=>`<span class="cred-tag reveal">${esc(t(k))}</span>`).join("")}</div>
+  </div></section>`;
+}
+
+function viewPartnership(){
+  return `
+  <section class="page-header"><div class="wrap">
+    <span class="eyebrow">${esc(t("partn.eyebrow"))}</span>
+    <h1>${esc(t("partn.title"))}</h1><p>${esc(t("partn.lead"))}</p>
+  </div></section>
+  <section class="section" style="padding-top:24px"><div class="wrap">
+    <div class="sec-head reveal"><h2 class="sec-title">${esc(t("partn.scope_t"))}</h2><p class="sec-sub">${esc(t("partn.scope_p"))}</p></div>
+    <div class="grid-3">
+      ${[["scope1_t","scope1_d"],["scope2_t","scope2_d"],["scope3_t","scope3_d"]].map(([h,d])=>`<div class="card reveal"><h3>${esc(t(h))}</h3><p>${esc(t(d))}</p></div>`).join("")}
+    </div>
+  </div></section>
+  <section class="section"><div class="wrap">
+    <div class="sec-head reveal"><h2 class="sec-title">${esc(t("partn.proc_t"))}</h2></div>
+    <div class="proc-grid">
+      ${PROC[L].map((p,i)=>`<div class="proc reveal"><div class="num">0${i+1}</div><h3>${esc(p[0])}</h3><p>${esc(p[1])}</p></div>`).join("")}
+    </div>
+  </div></section>
+  <section class="section"><div class="wrap">
+    <div class="sec-head reveal"><h2 class="sec-title">${esc(t("partn.dim_t"))}</h2></div>
+    <div class="dim-grid">
+      ${DIMS[L].map(d=>`<div class="dim reveal"><h3>${esc(d[0])}</h3><p>${esc(d[1])}</p></div>`).join("")}
+    </div>
+  </div></section>
+  <section class="section"><div class="wrap">
+    <div class="sec-head reveal"><h2 class="sec-title">${esc(t("partn.faq_t"))}</h2></div>
+    <div class="faq">
+      ${FAQS[L].map(f=>`<div class="faq-item reveal"><h3>${esc(f[0])}</h3><p>${esc(f[1])}</p></div>`).join("")}
+    </div>
+  </div></section>
+  ${ctaBlock()}`;
+}
+
+function viewContact(){
+  return `
+  <section class="page-header"><div class="wrap">
+    <span class="eyebrow">${esc(t("contact.eyebrow"))}</span>
+    <h1>${esc(t("contact.title"))}</h1><p>${esc(t("contact.lead"))}</p>
+  </div></section>
+  <section class="section" style="padding-top:24px"><div class="wrap contact-grid">
+    <div class="contact-list reveal">
+      <div class="contact-item"><div class="icon">${ICONS.small}</div><div><b>${esc(t("nav.about"))}</b><span>浙江东信电器有限公司</span></div></div>
+      <div class="contact-item"><div class="icon">${ICONS.wall}</div><div><b>${esc(t("contact.addr_label"))}</b><span>${esc(t("contact.addr"))}</span></div></div>
+      <div class="contact-item"><div class="icon">${ICONS.heater}</div><div><b>${esc(t("contact.site_l"))}</b><span>zjdongxin.net</span></div></div>
+      <div class="contact-item"><div class="icon">${ICONS.mail}</div><div><b>${esc(t("contact.email_l"))}</b><span><a class="mail-link" href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></span></div></div>
+      <div class="contact-item"><div class="icon">${ICONS.bath}</div><div><b>${esc(t("contact.mode_l"))}</b><span>${esc(t("contact.mode_v"))}</span></div></div>
+    </div>
+    <div class="form-card reveal">
+      <h3 style="font-size:18px;margin-bottom:18px">${esc(t("contact.email_l"))}</h3>
+      <p class="mail-lead">${esc(t("contact.mail_lead"))}</p>
+      <a class="mail-big" href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>
+      <a class="btn btn-primary mail-to" href="mailto:${CONTACT_EMAIL}"><span class="mail-ic">${ICONS.mail}</span>${esc(t("contact.mail_btn"))}</a>
+    </div>
+  </div></section>`;
+}
+
+/* ===== 路由与渲染 ===== */
+const TITLES = {
+  home:"", products:" | Products", about:" | About", quality:" | R&D & Quality",
+  partnership:" | Partnership", contact:" | Contact", category:" | Products", product:" | Product"
+};
+function render(){
+  const route=parseRoute();
+  const app=$("#app");
+  let html="";
+  switch(route.name){
+    case "products": html=viewProducts(); break;
+    case "category": html=viewCategory(route.slug); break;
+    case "product": html=viewProduct(route.slug); break;
+    case "about": html=viewAbout(); break;
+    case "quality": html=viewQuality(); break;
+    case "partnership": html=viewPartnership(); break;
+    case "contact": html=viewContact(); break;
+    default: html=viewHome();
+  }
+  app.innerHTML=html;
+  document.title="浙江东信电器有限公司 | Zhejiang Dongxin Electric"+(TITLES[route.name]||"");
+
+  // 导航高亮
+  document.querySelectorAll(".nav-links a").forEach(a=>{
+    const key=a.dataset.link;
+    const active=(route.name===key)||(route.name==="category"&&key==="products")||(route.name==="product"&&key==="products");
+    a.classList.toggle("active",active);
+  });
+
+  // reveal 动画
+  const io=new IntersectionObserver(entries=>{
+    entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target);}});
+  },{threshold:.12});
+  app.querySelectorAll(".reveal").forEach(el=>io.observe(el));
+
+  window.scrollTo(0,0);
+}
+
+/* ===== 主题 ===== */
+function applyTheme(theme){
+  document.documentElement.dataset.theme=theme;
+  $("#iconSun").style.display=theme==="dark"?"none":"block";
+  $("#iconMoon").style.display=theme==="dark"?"block":"none";
+  localStorage.setItem("dongxin-theme",theme);
+}
+function initTheme(){applyTheme(localStorage.getItem("dongxin-theme")||"dark");}
+$("#themeToggle").addEventListener("click",()=>{
+  const cur=document.documentElement.dataset.theme;
+  applyTheme(cur==="dark"?"light":"dark");
+});
+
+/* ===== 语言 ===== */
+function renderLangButtons(){
+  const group=$("#langGroup");
+  group.innerHTML=`<select id="langSelect" aria-label="Language">${LANGS.map(x=>`<option value="${x.code}" ${x.code===L?"selected":""}>${x.label}</option>`).join("")}</select>`;
+  $("#langSelect").addEventListener("change",e=>applyLang(e.target.value));
+}
+function syncStatic(){
+  document.querySelectorAll("[data-i18n]").forEach(el=>{
+    const k=el.dataset.i18n; const v=(I18N[L]&&I18N[L][k])||I18N.en[k]; if(v) el.textContent=v;
+  });
+}
+function applyLang(lang){
+  L=lang; localStorage.setItem("dongxin-lang",lang);
+  document.documentElement.lang=lang;
+  document.documentElement.dir=(lang==="ar")?"rtl":"ltr";
+  renderLangButtons();
+  syncStatic();
+  render();
+}
+
+/* ===== 移动端菜单 ===== */
+$("#navToggle").addEventListener("click",()=>$("#navLinks").classList.toggle("open"));
+document.querySelectorAll(".nav-links a").forEach(a=>a.addEventListener("click",()=>$("#navLinks").classList.remove("open")));
+
+/* ===== 启动 ===== */
+initTheme();
+renderLangButtons();
+syncStatic();
+window.addEventListener("hashchange",render);
+render();
+</script>
+</body>
+</html>
