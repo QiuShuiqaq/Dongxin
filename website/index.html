@@ -188,6 +188,16 @@ ul{list-style:none}
 .cred-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:30px}
 .cred-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px 22px;display:flex;align-items:center}
 .cred-card span{font-weight:700;font-size:15px;line-height:1.4}
+.cert-group{margin-top:34px}
+.cert-group-t{font-size:17px;font-weight:700;margin:0 0 4px}
+.cert-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:18px}
+.cert-card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;transition:transform .2s,border-color .2s}
+.cert-card:hover{transform:translateY(-3px);border-color:var(--brand-2)}
+.cert-thumb{background:#fff;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;padding:12px}
+.cert-thumb img{max-width:100%;max-height:100%;object-fit:contain}
+.cert-cap{padding:10px 12px;font-size:12.5px;font-weight:600;line-height:1.35;text-align:center}
+@media (max-width:1080px){.cert-grid{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:720px){.cert-grid{grid-template-columns:repeat(2,1fr)}}
 
 /* 品牌卡 */
 .brand-card{display:grid;grid-template-columns:.9fr 1.1fr;gap:36px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:36px}
@@ -603,6 +613,7 @@ zh:{
   "q.lab_t":"检测与验证环节","q.lab_p":"在泄漏电流、接地电阻、灼热丝等方向配置检测；具体检测项目与判定标准以正式质量文件为准。",
   "q.s1":"M1","q.s1s":"来料确认","q.s2":"M2","q.s2s":"制程检验","q.s3":"M3","q.s3s":"出厂检测",
   "cred.eyebrow":"Qualifications","cred.title":"资质与荣誉","cred.note":"以下为资质与荣誉概览，具体证书名称、编号与有效期以正式证书为准；页面不替代证书原件展示。",
+  "cert.dx_t":"企业资质","cert.brand_t":"品牌与行业荣誉","cert.hint":"点击查看证书原件",
   "partn.eyebrow":"Partnership","partn.title":"合作与 OEM / ODM","partn.lead":"我们同时面向自有品牌零售与品牌客户代工两类业务，可按客户需求在外观、结构、功能与包装层面协同定制。",
   "partn.scope_t":"两种合作方式","partn.scope_p":"从产品选购到联合开发，按项目阶段与投入程度匹配合作模式。",
   "scope1_t":"自有品牌 · 吉柏利","scope1_d":"面向终端市场提供已成型的家电产品，客户可直接选购与经销。",
@@ -667,6 +678,7 @@ en:{
   "q.lab_t":"Testing & Verification","q.lab_p":"Testing covers leakage current, ground resistance and glow-wire directions. Items and criteria follow the official quality documents.",
   "q.s1":"M1","q.s1s":"Incoming Check","q.s2":"M2","q.s2s":"In-process Inspection","q.s3":"M3","q.s3s":"Outgoing Test",
   "cred.eyebrow":"Qualifications","cred.title":"Qualifications & Honors","cred.note":"These are qualification and honor highlights; names, numbers and validity follow the official certificates. This page does not replace certificate originals.",
+  "cert.dx_t":"Company Qualifications","cert.brand_t":"Brand & Industry Honors","cert.hint":"Click to view certificate",
   "partn.eyebrow":"Partnership","partn.title":"Partnership & OEM / ODM","partn.lead":"We run both own-brand retail and contract manufacturing. Appearance, structure, function and packaging can be customized with clients.",
   "partn.scope_t":"Two Ways to Work","partn.scope_p":"From ready products to joint development, matched to project stage and investment.",
   "scope1_t":"Own Brand · Jibaili","scope1_d":"Mature appliances for the retail market, available for direct purchase and distribution.",
@@ -999,6 +1011,34 @@ const CREDITS = {
   en:["National High-tech Enterprise","Zhejiang Specialized & Sophisticated SME","Zhejiang Innovative SME","Provincial Enterprise R&D Center","Municipal Technology Center","Jiaxing Industrial Design Center","Zhejiang Manufacturing Certified","AA Contract-keeping Credit Enterprise","Zhejiang Technology-based SME"]
 };
 
+const CERTS = [
+  {g:"dx", f:"assets/certs/cert-01.jpg", zh:"国家高新技术企业", en:"National High-tech Enterprise"},
+  {g:"dx", f:"assets/certs/cert-02.jpg", zh:"浙江制造认证证书", en:"Zhejiang Manufacturing Certified"},
+  {g:"dx", f:"assets/certs/cert-03.jpg", zh:"浙江省专精特新中小企业", en:"Zhejiang Specialized & Sophisticated SME"},
+  {g:"dx", f:"assets/certs/cert-04.jpg", zh:"浙江省创新型中小企业", en:"Zhejiang Innovative SME"},
+  {g:"dx", f:"assets/certs/cert-05.jpg", zh:"浙江省 AA 级守合同重信用企业", en:"AA Contract-keeping Credit Enterprise"},
+  {g:"dx", f:"assets/certs/cert-06.jpg", zh:"省级高新技术企业研究开发中心", en:"Provincial High-tech R&D Center"},
+  {g:"dx", f:"assets/certs/cert-07.jpg", zh:"嘉兴市级工业设计中心", en:"Jiaxing Municipal Industrial Design Center"},
+  {g:"brand", f:"assets/certs/cert-08.jpg", zh:"天花吊顶材料分会副会长", en:"Vice Chairman, Ceiling Materials Branch"},
+  {g:"brand", f:"assets/certs/cert-09.jpg", zh:"天花吊顶材料分会副会长单位", en:"Vice-chairman Unit, Ceiling Materials Branch"},
+  {g:"brand", f:"assets/certs/cert-10.jpg", zh:"集成墙面分会副会长单位", en:"Vice-chairman Unit, Wall Panel Branch"},
+  {g:"brand", f:"assets/certs/cert-11.jpg", zh:"中国建筑装饰协会会员单位", en:"Member, China Building Decoration Association"},
+  {g:"brand", f:"assets/certs/cert-12.jpg", zh:"住宅部品产业分会委员单位", en:"Committee Member, Residential Products Branch"},
+  {g:"brand", f:"assets/certs/cert-13.jpg", zh:"厨卫工程委员会委员单位", en:"Committee Member, Kitchen & Bathroom Committee"},
+  {g:"brand", f:"assets/certs/cert-14.jpg", zh:"全国家电行业质量领军企业", en:"National Quality Leader in Home Appliances"},
+  {g:"brand", f:"assets/certs/cert-15.jpg", zh:"吊顶协会副会长单位", en:"Vice-chairman Unit, Ceiling Industry Association"},
+  {g:"brand", f:"assets/certs/cert-16.jpg", zh:"安全生产标准化三级企业", en:"Safety Production Standardization Level 3"},
+  {g:"brand", f:"assets/certs/cert-17.jpg", zh:"浙江名牌产品", en:"Zhejiang Famous Brand Product"},
+  {g:"brand", f:"assets/certs/cert-18.jpg", zh:"秀洲区科学技术进步奖二等奖", en:"Xiuzhou S&T Progress Award (2nd Prize)"},
+  {g:"brand", f:"assets/certs/cert-19.jpg", zh:"集成墙面质量品牌培育入围品牌", en:"Quality Brand Cultivation Program"},
+  {g:"brand", f:"assets/certs/cert-20.jpg", zh:"浴霸一线源头品牌", en:"Leading Source Brand of Bath Heaters"},
+  {g:"brand", f:"assets/certs/cert-21.jpg", zh:"顶墙十大领导品牌", en:"Top 10 Leading Wall & Ceiling Brand"},
+  {g:"brand", f:"assets/certs/cert-22.jpg", zh:"顶墙集成企业 5 强", en:"Top 5 Integrated Wall & Ceiling Enterprise"},
+  {g:"brand", f:"assets/certs/cert-23.jpg", zh:"顶墙集成十大品牌", en:"Top 10 Integrated Wall & Ceiling Brand"}
+];
+
+function certCard(c){const name=c[L]||c.en||c.zh;return `<a class="cert-card reveal" href="${c.f}" target="_blank" rel="noopener" title="${esc(t("cert.hint"))}"><div class="cert-thumb"><img src="${c.f}" alt="${esc(name)}" loading="lazy"></div><span class="cert-cap">${esc(name)}</span></a>`;}
+const certGrid = g=>CERTS.filter(c=>c.g===g).map(certCard).join("");
 const RD_PLAT = {
   zh:[["市级企业技术中心","市级认定的企业技术研发平台，覆盖结构、电子与工艺方向。"],["省级高新技术企业研究开发中心","省级研发平台，配套科研与实验设施。"],["嘉兴市级工业设计中心","面向产品外观、结构与人机体验的设计平台。"]],
   en:[["Municipal Technology Center","City-recognized R&D platform covering structure, electronics and process."],["Provincial High-tech R&D Center","Provincial platform with research and testing facilities."],["Jiaxing Design Center","Design platform for appearance, structure and ergonomics."]]
@@ -1010,8 +1050,8 @@ const ACADEMIC = {
 };
 
 const IP_STATEMENT = {
-  zh:"围绕产品结构、功能与电子控制，已布局发明、实用新型专利及软件著作权多项；专利当前法律状态以国家知识产权局公开信息为准。",
-  en:"Multiple invention and utility-model patents, plus software copyrights, cover structure, function and control. Current legal status follows official IP records."
+  zh:"围绕产品结构、功能与电子控制，公司累计拥有发明、实用新型及外观设计专利 150 余项；专利当前法律状态以国家知识产权局公开信息为准。",
+  en:"The company holds over 150 patents in total across inventions, utility models and designs, covering structure, function and control. Current legal status follows official IP records."
 };
 
 const QSYS = {
@@ -1356,6 +1396,8 @@ function viewQuality(){
   <section class="section"><div class="wrap">
     <div class="sec-head reveal"><span class="eyebrow">${esc(t("cred.eyebrow"))}</span><h2 class="sec-title">${esc(t("cred.title"))}</h2><p class="sec-sub">${esc(t("cred.note"))}</p></div>
     <div class="cred-grid">${(CREDITS[L]||CREDITS.en).map(c=>`<div class="cred-card reveal"><span>${esc(c)}</span></div>`).join("")}</div>
+    <div class="cert-group"><h3 class="cert-group-t">${esc(t("cert.dx_t"))}</h3><div class="cert-grid">${certGrid("dx")}</div></div>
+    <div class="cert-group"><h3 class="cert-group-t">${esc(t("cert.brand_t"))}</h3><div class="cert-grid">${certGrid("brand")}</div></div>
   </div></section>`;
 }
 
