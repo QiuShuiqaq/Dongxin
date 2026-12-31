@@ -72,8 +72,6 @@ ul{list-style:none}
 .nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line-soft)}
 .nav-inner{display:flex;align-items:center;gap:26px;height:72px}
 .brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.02em}
-.brand-mark{width:38px;height:38px;flex:none;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;box-shadow:var(--glow)}
-.brand-mark svg{width:20px;height:20px;stroke:var(--on-brand);fill:none;stroke-width:2.2;stroke-linejoin:round}
 .brand-name{font-family:var(--font-display);font-size:16px;line-height:1.1}
 .brand-name small{display:block;font-family:var(--font-body);font-size:9.5px;font-weight:600;color:var(--muted);letter-spacing:.20em}
 .nav-links{display:flex;gap:22px;margin-left:auto}
@@ -187,8 +185,28 @@ ul{list-style:none}
 .step span{font-size:12.5px;color:var(--muted)}
 .step-arrow{color:var(--brand-2);font-size:20px;padding:0 18px}
 .cred-note{font-size:13px;color:var(--muted);margin-top:14px}
-.cred-tags{display:flex;flex-wrap:wrap;gap:14px;margin-top:30px}
-.cred-tag{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:13px 22px;font-weight:700;font-size:14.5px}
+.cred-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:30px}
+.cred-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px 22px;display:flex;align-items:center}
+.cred-card span{font-weight:700;font-size:15px;line-height:1.4}
+
+/* 品牌卡 */
+.brand-card{display:grid;grid-template-columns:.9fr 1.1fr;gap:36px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:36px}
+.brand-logo{background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px;display:flex;align-items:center;justify-content:center}
+.brand-logo img{width:100%;max-width:340px;object-fit:contain}
+.brand-card-body p{color:var(--muted);margin:14px 0 22px}
+.brand-card-sm{display:flex;flex-direction:column;gap:14px}
+.brand-logo-sm{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;align-items:center;justify-content:center}
+.brand-logo-sm img{width:100%;max-width:220px;object-fit:contain}
+
+/* 体系与研发 */
+.sys-block{margin-top:20px;padding:18px 20px;border:1px solid var(--line-soft);border-radius:16px;background:var(--card-2)}
+.sys-block h3{font-size:15px;font-weight:700;margin-bottom:6px}
+.sys-block p{font-size:13.5px;color:var(--muted)}
+.rd-extra{margin-top:30px;display:grid;gap:18px}
+.rd-acad{color:var(--ink-soft);font-size:14.5px;border-left:3px solid var(--brand-3);padding-left:18px}
+.rd-ip{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px}
+.rd-ip h3{font-size:15px;font-weight:700;margin-bottom:8px}
+.rd-ip p{font-size:13.5px;color:var(--muted)}
 
 /* ============ 型号详情 ============ */
 .breadcrumb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted);margin-bottom:26px}
@@ -279,6 +297,8 @@ footer li a:hover{color:var(--brand-2)}
   .hero-grid,.split,.band-grid,.contact-grid,.product-layout{grid-template-columns:1fr;gap:36px}
   .grid-4,.adv-grid,.stat-strip{grid-template-columns:repeat(2,1fr)}
   .grid-3,.caps,.dim-grid{grid-template-columns:1fr}
+  .brand-card{grid-template-columns:1fr;gap:24px}
+  .cred-grid{grid-template-columns:repeat(2,1fr)}
   .proc-grid{grid-template-columns:repeat(2,1fr)}
   .band{padding:28px}
   .hero-media img,.band img,.split img{height:320px}
@@ -288,7 +308,7 @@ footer li a:hover{color:var(--brand-2)}
   .nav-links.open{display:flex}
   .nav-links a{padding:14px 0;border-bottom:1px solid var(--line-soft)}
   .nav-toggle{display:block}
-  .grid-4,.grid-3,.points,.facts,.adv-grid,.stat-strip,.dim-grid{grid-template-columns:1fr}
+  .grid-4,.grid-3,.points,.facts,.adv-grid,.stat-strip,.dim-grid,.cred-grid{grid-template-columns:1fr}
   .proc-grid{grid-template-columns:1fr}
   .section{padding:52px 0}
   .foot-grid{grid-template-columns:1fr}
@@ -302,10 +322,7 @@ footer li a:hover{color:var(--brand-2)}
 <header class="nav">
   <div class="wrap nav-inner">
     <a class="brand" href="#/home" data-link="home">
-      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 13 L12 6 L20 13"/><path d="M7 13v6h10v-6"/>
-      </svg>
-      <span class="brand-name">东信<small>DONGXIN ELECTRIC</small></span>
+      <span class="brand-name">东信电器<small>ZHEJIANG DONGXIN ELECTRIC</small></span>
     </a>
     <nav class="nav-links" id="navLinks">
       <a href="#/home" data-link="home" data-i18n="nav.home">首页</a>
@@ -334,7 +351,7 @@ footer li a:hover{color:var(--brand-2)}
   <div class="wrap">
     <div class="foot-grid">
       <div class="foot-about">
-        <h4>东信 DONGXIN</h4>
+        <h4>浙江东信电器</h4>
         <p data-i18n="footer.about">浙江东信电器有限公司，专注家庭舒适环境电器的研发与制造。</p>
       </div>
       <div>
@@ -389,8 +406,10 @@ const IMG = {
   sd306:"https://aka.doubaocdn.com/s/2Hw5zs9HBI",
   sd607:"https://aka.doubaocdn.com/s/g44tt2YCAb",
   sd300h:"https://aka.doubaocdn.com/s/IwHESZOsUn",
-  sj450:"https://aka.doubaocdn.com/s/cdJe9uwa7h"
+  sj450:"https://aka.doubaocdn.com/s/cdJe9uwa7h",
+  jbl:"assets/jbl-logo.png"
 };
+const BRAND_SITE = "https://www.jxjibaili.com/";
 
 /* ===== 品类与产品数据（真实型号来自型录；标注“示例”的为占位机型） ===== */
 const CATS = [
@@ -546,7 +565,7 @@ zh:{
   "nav.home":"首页","nav.products":"产品中心","nav.about":"关于东信","nav.quality":"研发品质","nav.partnership":"合作","nav.contact":"联系我们",
   "footer.about":"浙江东信电器有限公司，专注家庭舒适环境电器的研发与制造。","footer.business":"业务板块","footer.contact":"联系","footer.rights":"© 2026 浙江东信电器有限公司 版权所有",
   "biz.b1_t":"集成吊顶取暖器（浴霸）","biz.b2_t":"集成照明（平板灯）","biz.b3_t":"室内取暖器","biz.b4_t":"集成墙面","biz.b5_t":"换气扇与小家电",
-  "contact.addr":"浙江省嘉兴市秀洲区王店镇",
+  "contact.addr":"浙江省嘉兴市秀洲区王店镇友谊路176号",
   "contact.addr_label":"联系地址",
   "hero.eyebrow":"舒适环境电器 · 研发制造","hero.title_a":"为家庭空间，",
   "hero.title_b":"提供温暖与舒适体验","hero.sub":"东信电器聚焦集成吊顶电器、室内取暖器、集成墙面与小家电，以自有品牌“吉柏利”面向市场，同时为品牌客户提供 OEM / ODM 合作。",
@@ -572,17 +591,18 @@ zh:{
   "about.eyebrow":"About","about.title":"关于东信","about.lead":"浙江东信电器有限公司位于浙江嘉兴秀洲区王店镇，自 2003 年起专注家庭舒适环境电器的研发与制造。",
   "about.s1_t":"扎根制造，服务家庭","about.p1":"公司围绕集成吊顶电器、室内取暖器、集成墙面与小家电组织产品与生产，自有品牌“吉柏利”面向终端市场，同时承接品牌客户的 OEM / ODM 合作。",
   "about.p2":"我们重视产品在真实家装与工程场景中的安装、使用与维护体验，并在结构、电子与软件方向持续协同。",
-  "about.f1v":"2003","about.f1t":"公司创立","about.f2v":"浙江嘉兴","about.f2t":"所在地区","about.f3v":"五大品类","about.f3t":"主营方向","about.f4v":"吉柏利","about.f4t":"自有品牌",
-  "about.tl_t":"发展历程（部分年份为示例）","about.tl_note":"以下仅 2003 年为真实成立节点，其余年份为示意性占位，以公司正式资料为准。",
+  "about.f1v":"2003","about.f1t":"公司创立","about.f2v":"浙江嘉兴","about.f2t":"所在地区","about.f3v":"五大品类","about.f3t":"主营方向","about.f4v":"吉柏利","about.f4t":"自有品牌","about.f5v":"300 万台/年","about.f5t":"吊顶电器产能","about.f6v":"400 万㎡/年","about.f6t":"集成墙面规模",
+  "about.tl_t":"发展历程","about.tl_note":"发展节点依据公司公开介绍整理，具体年份与表述以公司正式资料为准。",
+  "brand.own_t":"自有品牌 · 吉柏利","brand.own_d":"“吉柏利（CAURY）”为东信旗下自有品牌，聚焦顶墙集成与厨卫电器，覆盖集成吊顶取暖、照明与集成墙面产品。","brand.site_btn":"访问品牌官网",
+  "rd.eyebrow":"R&D Platform","rd.title":"研发平台与产学研","rd.lead":"依托市级、省级研发平台与高校合作，持续投入结构、电子与智能控制方向的开发。","rd.ip_t":"知识产权",
+  "q.sys_t":"管理体系","q.sys_d":"产品从研发、采购到出厂，按 ISO 9001 质量管理体系与 ISO 14001 环境管理体系组织运行。",
   "quality.eyebrow":"R&D & Quality","quality.title":"研发与品质","quality.p1":"产品从定义、打样到出厂，围绕结构可靠性、电气安全与过程追溯组织质量活动。",
   "q.c1_t":"来料与物料","q.c1_d":"关注关键物料与供应商交付状态，为后续装配与性能提供基础。",
   "q.c2_t":"制程与记录","q.c2_d":"生产过程借助 MES / ERP 等环节记录信息，支持按批次追溯。",
   "q.c3_t":"出厂与安全","q.c3_d":"关键机型进行出厂检验与安全相关检测，合格后交付。",
   "q.lab_t":"检测与验证环节","q.lab_p":"在泄漏电流、接地电阻、灼热丝等方向配置检测；具体检测项目与判定标准以正式质量文件为准。",
-  "q.chip1":"泄漏电流检测","q.chip2":"接地电阻检测","q.chip3":"灼热丝检测","q.chip4":"批次追溯",
   "q.s1":"M1","q.s1s":"来料确认","q.s2":"M2","q.s2s":"制程检验","q.s3":"M3","q.s3s":"出厂检测",
-  "cred.eyebrow":"Qualifications","cred.title":"资质方向","cred.note":"以下为资质方向概览，具体证书名称、编号与有效期以正式证书为准；页面不替代证书原件展示。",
-  "cred.t1":"高新技术企业","cred.t2":"省级企业研究开发中心","cred.t3":"嘉兴市级工业设计中心","cred.t4":"专精特新中小企业","cred.t5":"创新型中小企业","cred.t6":"浙江制造认证","cred.t7":"重合同守信用企业",
+  "cred.eyebrow":"Qualifications","cred.title":"资质与荣誉","cred.note":"以下为资质与荣誉概览，具体证书名称、编号与有效期以正式证书为准；页面不替代证书原件展示。",
   "partn.eyebrow":"Partnership","partn.title":"合作与 OEM / ODM","partn.lead":"我们同时面向自有品牌零售与品牌客户代工两类业务，可按客户需求在外观、结构、功能与包装层面协同定制。",
   "partn.scope_t":"两种合作方式","partn.scope_p":"从产品选购到联合开发，按项目阶段与投入程度匹配合作模式。",
   "scope1_t":"自有品牌 · 吉柏利","scope1_d":"面向终端市场提供已成型的家电产品，客户可直接选购与经销。",
@@ -605,7 +625,7 @@ en:{
   "footer.about":"Zhejiang Dongxin Electric Co., Ltd. — focused on comfort home appliances.",
   "footer.business":"Business Lines","footer.contact":"Contact","footer.rights":"© 2026 Zhejiang Dongxin Electric Co., Ltd. All rights reserved.",
   "biz.b1_t":"Ceiling Bath Heaters","biz.b2_t":"Integrated LED Panels","biz.b3_t":"Indoor Heaters","biz.b4_t":"Integrated Wall Panels","biz.b5_t":"Ventilators & Small Appliances",
-  "contact.addr":"Wangdian Town, Xiuzhou District, Jiaxing, Zhejiang",
+  "contact.addr":"No.176 Youyi Road, Wangdian, Xiuzhou, Jiaxing, Zhejiang",
   "contact.addr_label":"Address",
   "contact.site_l":"Official Site","contact.mode_l":"Business Model","contact.mode_v":"Brand Retail + OEM/ODM",
   "contact.email_l":"Email","contact.mail_lead":"Reach us by email for product selection, distribution and OEM / ODM customization. We will get back to you soon.","contact.mail_btn":"Write Email",
@@ -635,17 +655,18 @@ en:{
   "about.eyebrow":"About","about.title":"About Dongxin","about.lead":"Located in Wangdian Town, Xiuzhou, Jiaxing, Zhejiang, the company has focused on comfort home appliance development and manufacturing since 2003.",
   "about.s1_t":"Rooted in Manufacturing","about.p1":"Products and production are organized around ceiling bath heaters, indoor heaters, integrated wall panels and small appliances. The own brand “Jibaili” serves retail, while OEM / ODM cooperation serves brand clients.",
   "about.p2":"We care about real installation, use and maintenance in homes and projects, and keep structure, electronics and software in close collaboration.",
-  "about.f1v":"2003","about.f1t":"Founded","about.f2v":"Jiaxing","about.f2t":"Location","about.f3v":"Five Lines","about.f3t":"Main Segments","about.f4v":"Jibaili","about.f4t":"Own Brand",
-  "about.tl_t":"Timeline (some years are samples)","about.tl_note":"Only 2003 is a real founding year; other years are illustrative placeholders per official records.",
+  "about.f1v":"2003","about.f1t":"Founded","about.f2v":"Jiaxing","about.f2t":"Location","about.f3v":"Five Lines","about.f3t":"Main Segments","about.f4v":"Jibaili","about.f4t":"Own Brand","about.f5v":"3M Units/Yr","about.f5t":"Ceiling Appliance Capacity","about.f6v":"4M ㎡/Yr","about.f6t":"Wall Panel Scale",
+  "about.tl_t":"Timeline","about.tl_note":"Milestones are summarized from public company introductions; official records prevail.",
+  "brand.own_t":"Own Brand · Jibaili","brand.own_d":"Jibaili (CAURY) is Dongxin's own brand, focused on integrated ceilings and bathroom-kitchen appliances, covering ceiling heaters, lighting and wall panels.","brand.site_btn":"Visit Brand Site",
+  "rd.eyebrow":"R&D Platform","rd.title":"R&D Platform & Academia","rd.lead":"Backed by municipal and provincial R&D platforms and university partnerships, we invest in structure, electronics and smart control.","rd.ip_t":"Intellectual Property",
+  "q.sys_t":"Management Systems","q.sys_d":"From R&D and sourcing to delivery, products are run under ISO 9001 quality and ISO 14001 environmental management systems.",
   "quality.eyebrow":"R&D & Quality","quality.title":"R&D and Quality","quality.p1":"From definition and sampling to delivery, quality activities center on structural reliability, electrical safety and process traceability.",
   "q.c1_t":"Incoming Materials","q.c1_d":"Key materials and supplier deliveries are checked to support later assembly and performance.",
   "q.c2_t":"Process & Records","q.c2_d":"Production information is recorded through MES / ERP stages to support batch traceability.",
   "q.c3_t":"Outgoing & Safety","q.c3_d":"Key models undergo outgoing inspection and safety-related testing before delivery.",
   "q.lab_t":"Testing & Verification","q.lab_p":"Testing covers leakage current, ground resistance and glow-wire directions. Items and criteria follow the official quality documents.",
-  "q.chip1":"Leakage Current","q.chip2":"Ground Resistance","q.chip3":"Glow-wire Test","q.chip4":"Batch Traceability",
   "q.s1":"M1","q.s1s":"Incoming Check","q.s2":"M2","q.s2s":"In-process Inspection","q.s3":"M3","q.s3s":"Outgoing Test",
-  "cred.eyebrow":"Qualifications","cred.title":"Qualification Directions","cred.note":"These are qualification directions; names, numbers and validity follow the official certificates. This page does not replace certificate originals.",
-  "cred.t1":"High-tech Enterprise","cred.t2":"Provincial R&D Center","cred.t3":"Municipal Design Center","cred.t4":"Specialized & SME","cred.t5":"Innovative SME","cred.t6":"Zhejiang Manufacturing Cert.","cred.t7":"Contract-keeping Enterprise",
+  "cred.eyebrow":"Qualifications","cred.title":"Qualifications & Honors","cred.note":"These are qualification and honor highlights; names, numbers and validity follow the official certificates. This page does not replace certificate originals.",
   "partn.eyebrow":"Partnership","partn.title":"Partnership & OEM / ODM","partn.lead":"We run both own-brand retail and contract manufacturing. Appearance, structure, function and packaging can be customized with clients.",
   "partn.scope_t":"Two Ways to Work","partn.scope_p":"From ready products to joint development, matched to project stage and investment.",
   "scope1_t":"Own Brand · Jibaili","scope1_d":"Mature appliances for the retail market, available for direct purchase and distribution.",
@@ -972,20 +993,53 @@ ar:{
 }
 };
 
+/* ===== 资质荣誉（名称口径以正式证书为准） ===== */
+const CREDITS = {
+  zh:["国家高新技术企业","浙江省专精特新中小企业","浙江省创新型中小企业","省级企业研究开发中心","市级企业技术中心","嘉兴市级工业设计中心","浙江制造“品字标”认证企业","AA 级浙江省重合同守信用企业","浙江省科技型中小企业"],
+  en:["National High-tech Enterprise","Zhejiang Specialized & Sophisticated SME","Zhejiang Innovative SME","Provincial Enterprise R&D Center","Municipal Technology Center","Jiaxing Industrial Design Center","Zhejiang Manufacturing Certified","AA Contract-keeping Credit Enterprise","Zhejiang Technology-based SME"]
+};
+
+const RD_PLAT = {
+  zh:[["市级企业技术中心","市级认定的企业技术研发平台，覆盖结构、电子与工艺方向。"],["省级高新技术企业研究开发中心","省级研发平台，配套科研与实验设施。"],["嘉兴市级工业设计中心","面向产品外观、结构与人机体验的设计平台。"]],
+  en:[["Municipal Technology Center","City-recognized R&D platform covering structure, electronics and process."],["Provincial High-tech R&D Center","Provincial platform with research and testing facilities."],["Jiaxing Design Center","Design platform for appearance, structure and ergonomics."]]
+};
+
+const ACADEMIC = {
+  zh:"与复旦大学、浙江科技学院、上海交大南洋职业技术学院等院校长期开展产学研合作；挂牌嘉兴大学研究生培养基地，共建吉柏利-南洋智慧家居学院。",
+  en:"Long-term industry-university cooperation with Fudan University, Zhejiang University of Science and Technology, and Nanyang Vocational College; a Jiaxing University graduate training base and the Jibaili-Nanyang Smart Home Academy are established."
+};
+
+const IP_STATEMENT = {
+  zh:"围绕产品结构、功能与电子控制，已布局发明、实用新型专利及软件著作权多项；专利当前法律状态以国家知识产权局公开信息为准。",
+  en:"Multiple invention and utility-model patents, plus software copyrights, cover structure, function and control. Current legal status follows official IP records."
+};
+
+const QSYS = {
+  zh:["ISO 9001 质量管理体系","ISO 14001 环境管理体系"],
+  en:["ISO 9001 Quality Management","ISO 14001 Environmental Management"]
+};
+
+const TESTS = {
+  zh:["泄漏电流检测","接地电阻检测","灼热丝试验","针焰试验","盐雾试验","电器安规综合测试","多路温度测试","光源老化测试","环境模拟试验","消音室 · 积分球"],
+  en:["Leakage Current","Ground Resistance","Glow-wire Test","Needle-flame Test","Salt Spray","Electrical Safety Test","Multi-channel Temperature","Light Aging Test","Environmental Simulation","Anechoic Room · Integrating Sphere"]
+};
+
 const TIMELINE = {
   zh:[
-    {year:"2003", title:"公司创立", body:"在浙江嘉兴秀洲区王店镇成立，起步于家庭舒适电器相关产品。"},
-    {year:"2008", title:"拓展吊顶与取暖产品线", body:"（示例节点）逐步形成吊顶电器与取暖器产品方向。"},
-    {year:"2015", title:"建立检验与追溯流程", body:"（示例节点）完善出厂检验与批次记录环节。"},
-    {year:"2020", title:"布局智能化方向", body:"（示例节点）开始关注联网与智能交互产品方向。"},
-    {year:"2026", title:"推进 AI 智能浴霸", body:"（示例节点）持续探索语音协同与人体感知等智能能力。"}
+    {year:"2003", title:"创立起步", body:"浙江东信在嘉兴秀洲区王店镇注册成立，起步于家庭舒适环境电器相关产品。"},
+    {year:"2004–06", title:"产学研起步", body:"与复旦大学合作研究远红外热波技术，并与多家照明、卫浴品牌达成战略合作。"},
+    {year:"2007–09", title:"技术沉淀", body:"远红外热波传导技术获得国家专利；通过 ISO9001、ISO14001 体系认证。"},
+    {year:"2010–13", title:"快速崛起", body:"现代化厂房投入使用，获评国家高新技术企业。"},
+    {year:"2014–17", title:"标准引领", body:"成为集成墙面行业标准起草单位，担任行业协会副会长单位。"},
+    {year:"2018–今", title:"智能制造", body:"物联网智能浴霸研发量产，导入 MES 数字化生产管理，参与多项国家标准制修订。"}
   ],
   en:[
-    {year:"2003", title:"Company Founded", body:"Established in Wangdian, Xiuzhou, Jiaxing, Zhejiang, starting with comfort appliances."},
-    {year:"2008", title:"Heating & Ceiling Lines", body:"(Sample) Ceiling appliances and heater lines take shape."},
-    {year:"2015", title:"Inspection & Traceability", body:"(Sample) Outgoing inspection and batch records are improved."},
-    {year:"2020", title:"Smart Direction", body:"(Sample) Connected and smart-interaction products are explored."},
-    {year:"2026", title:"AI Bath Heater", body:"(Sample) Voice collaboration and presence sensing are explored further."}
+    {year:"2003", title:"Started Up", body:"Zhejiang Dongxin was registered in Wangdian, Xiuzhou, Jiaxing, starting with comfort home appliances."},
+    {year:"2004–06", title:"Industry-university Start", body:"Cooperated with Fudan University on far-infrared thermal-wave technology, and partnered with lighting and sanitary brands."},
+    {year:"2007–09", title:"Technical Accumulation", body:"The thermal-wave technology obtained a national patent; ISO9001 and ISO14001 certifications were obtained."},
+    {year:"2010–13", title:"Fast Growth", body:"Modern production premises came into use; the company was recognized as a National High-tech Enterprise."},
+    {year:"2014–17", title:"Standards Leadership", body:"Became a drafting unit of the integrated wall panel standard and vice-chairman association member."},
+    {year:"2018–Now", title:"Smart Manufacturing", body:"Connected smart bath heaters were produced; MES digital production was introduced and several national standards were co-developed."}
   ]
 };
 
@@ -1240,7 +1294,17 @@ function viewAbout(){
       <h2 class="sec-title">${esc(t("about.s1_t"))}</h2>
       <p>${esc(t("about.p1"))}</p><p>${esc(t("about.p2"))}</p>
       <div class="facts">
-        ${[["about.f1v","about.f1t"],["about.f2v","about.f2t"],["about.f3v","about.f3t"],["about.f4v","about.f4t"]].map(([v,k])=>`<div class="fact"><b>${esc(t(v))}</b><span>${esc(t(k))}</span></div>`).join("")}
+        ${[["about.f1v","about.f1t"],["about.f2v","about.f2t"],["about.f3v","about.f3t"],["about.f4v","about.f4t"],["about.f5v","about.f5t"],["about.f6v","about.f6t"]].map(([v,k])=>`<div class="fact"><b>${esc(t(v))}</b><span>${esc(t(k))}</span></div>`).join("")}
+      </div>
+    </div>
+  </div></section>
+  <section class="section"><div class="wrap">
+    <div class="brand-card reveal">
+      <div class="brand-logo"><img src="${imgUrl("jbl")}" alt="Jibaili CAURY" loading="lazy"></div>
+      <div class="brand-card-body">
+        <h2 class="sec-title">${esc(t("brand.own_t"))}</h2>
+        <p>${esc(t("brand.own_d"))}</p>
+        <a class="btn btn-ghost" href="${BRAND_SITE}" target="_blank" rel="noopener">${esc(t("brand.site_btn"))} ${ICONS.arrow}</a>
       </div>
     </div>
   </div></section>
@@ -1267,7 +1331,10 @@ function viewQuality(){
   <section class="section"><div class="wrap split">
     <div class="reveal">
       <h2 class="sec-title">${esc(t("q.lab_t"))}</h2><p>${esc(t("q.lab_p"))}</p>
-      <div class="chips">${["q.chip1","q.chip2","q.chip3","q.chip4"].map(k=>`<span class="chip">${esc(t(k))}</span>`).join("")}</div>
+      <div class="sys-block">
+        <h3>${esc(t("q.sys_t"))}</h3><p>${esc(t("q.sys_d"))}</p>
+      </div>
+      <div class="chips">${(TESTS[L]||TESTS.en).map(k=>`<span class="chip">${esc(k)}</span>`).join("")}</div>
     </div>
     <img src="${imgUrl("pcb")}" alt="${esc(t("q.lab_t"))}" loading="lazy" class="reveal">
   </div></section>
@@ -1277,8 +1344,18 @@ function viewQuality(){
     </div>
   </div></section>
   <section class="section"><div class="wrap">
+    <div class="sec-head reveal"><span class="eyebrow">${esc(t("rd.eyebrow"))}</span><h2 class="sec-title">${esc(t("rd.title"))}</h2><p class="sec-sub">${esc(t("rd.lead"))}</p></div>
+    <div class="grid-3">
+      ${(RD_PLAT[L]||RD_PLAT.en).map(([h,d])=>`<div class="card reveal"><h3>${esc(h)}</h3><p>${esc(d)}</p></div>`).join("")}
+    </div>
+    <div class="rd-extra">
+      <p class="rd-acad">${esc(ACADEMIC[L]||ACADEMIC.en)}</p>
+      <div class="rd-ip"><h3>${esc(t("rd.ip_t"))}</h3><p>${esc(IP_STATEMENT[L]||IP_STATEMENT.en)}</p></div>
+    </div>
+  </div></section>
+  <section class="section"><div class="wrap">
     <div class="sec-head reveal"><span class="eyebrow">${esc(t("cred.eyebrow"))}</span><h2 class="sec-title">${esc(t("cred.title"))}</h2><p class="sec-sub">${esc(t("cred.note"))}</p></div>
-    <div class="cred-tags">${["cred.t1","cred.t2","cred.t3","cred.t4","cred.t5","cred.t6","cred.t7"].map(k=>`<span class="cred-tag reveal">${esc(t(k))}</span>`).join("")}</div>
+    <div class="cred-grid">${(CREDITS[L]||CREDITS.en).map(c=>`<div class="cred-card reveal"><span>${esc(c)}</span></div>`).join("")}</div>
   </div></section>`;
 }
 
@@ -1291,7 +1368,11 @@ function viewPartnership(){
   <section class="section" style="padding-top:24px"><div class="wrap">
     <div class="sec-head reveal"><h2 class="sec-title">${esc(t("partn.scope_t"))}</h2><p class="sec-sub">${esc(t("partn.scope_p"))}</p></div>
     <div class="grid-3">
-      ${[["scope1_t","scope1_d"],["scope2_t","scope2_d"],["scope3_t","scope3_d"]].map(([h,d])=>`<div class="card reveal"><h3>${esc(t(h))}</h3><p>${esc(t(d))}</p></div>`).join("")}
+      <a class="card brand-card-sm reveal" href="${BRAND_SITE}" target="_blank" rel="noopener">
+        <div class="brand-logo-sm"><img src="${imgUrl("jbl")}" alt="Jibaili CAURY" loading="lazy"></div>
+        <h3>${esc(t("scope1_t"))}</h3><p>${esc(t("scope1_d"))}</p>
+      </a>
+      ${[["scope2_t","scope2_d"],["scope3_t","scope3_d"]].map(([h,d])=>`<div class="card reveal"><h3>${esc(t(h))}</h3><p>${esc(t(d))}</p></div>`).join("")}
     </div>
   </div></section>
   <section class="section"><div class="wrap">
